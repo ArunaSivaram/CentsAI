@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --surface-0: 255 255 255;
+    --surface-1: 247 247 248;
+    --surface-2: 238 238 241;
+    --ink: 22 23 34;
+    --mute: 107 110 124;
+    --accent: 42 152 105;
+    --accent-ink: 20 72 50;
+    --danger: 190 59 48;
+    --warn: 176 118 20;
+  }
+  .dark {
+    --surface-0: 17 18 27;
+    --surface-1: 22 23 34;
+    --surface-2: 31 33 45;
+    --ink: 236 236 240;
+    --mute: 157 159 170;
+    --accent: 76 190 139;
+    --accent-ink: 232 248 240;
+    --danger: 232 115 102;
+    --warn: 234 172 76;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: rgb(var(--surface-1));
+    color: rgb(var(--ink));
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  input[type='number'] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .surface {
+    background: rgb(var(--surface-0));
+    border: 1px solid rgb(var(--surface-2));
+    border-radius: 14px;
+  }
+  .surface-2 {
+    background: rgb(var(--surface-2));
+    border-radius: 10px;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors;
+    background: rgb(var(--surface-2));
+    color: rgb(var(--ink));
+  }
+  .btn:hover {
+    filter: brightness(0.97);
+  }
+  .btn-primary {
+    background: rgb(var(--accent));
+    color: #fff;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.05);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: rgb(var(--ink));
+  }
+  .btn-ghost:hover {
+    background: rgb(var(--surface-2));
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+    background: rgb(var(--surface-2));
+    color: rgb(var(--ink));
+  }
+  .chip-accent {
+    background: rgb(var(--accent) / 0.12);
+    color: rgb(var(--accent));
+  }
+  .input,
+  .select,
+  .textarea {
+    @apply w-full rounded-lg px-3 py-2 text-sm;
+    background: rgb(var(--surface-1));
+    border: 1px solid rgb(var(--surface-2));
+    color: rgb(var(--ink));
+  }
+  .input:focus,
+  .select:focus,
+  .textarea:focus {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 1px;
+  }
+  .input-yellow {
+    background: #fff7cd;
+    color: #161722;
+  }
+  .label {
+    @apply flex items-center gap-1 text-xs font-medium;
+    color: rgb(var(--mute));
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .headline-num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .table {
+    @apply w-full text-sm;
+    border-collapse: collapse;
+  }
+  .table th,
+  .table td {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid rgb(var(--surface-2));
+  }
+  .table th {
+    font-weight: 600;
+    color: rgb(var(--mute));
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .table .num {
+    text-align: right;
+  }
+  .tab-button {
+    @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors;
+    color: rgb(var(--mute));
+  }
+  .tab-button[aria-selected='true'] {
+    color: rgb(var(--ink));
+    background: rgb(var(--surface-0));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

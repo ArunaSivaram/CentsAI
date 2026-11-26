@@ -1,0 +1,217 @@
+{
+  "as_of": "2026-11-22",
+  "notes": "Prices are USD per 1M tokens. Claude prices are Anthropic's API list prices and Voyage prices are Voyage AI list prices, both as of 22 Nov 2026. Embedding prices were verified on 23 Nov 2026. List prices change; taxes, volume discounts and negotiated rates are not included. Token counts are estimates.",
+  "sources": [
+    "https://docs.anthropic.com/en/docs/about-claude/pricing",
+    "https://docs.voyageai.com/docs/pricing",
+    "https://openai.com/api/pricing/",
+    "Reference class workbook figures for the GPT-6.x class-example family"
+  ],
+  "llm_models": [
+    {
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "provider": "Anthropic",
+      "input": 8,
+      "output": 40,
+      "cache_hit": 0.2,
+      "new_tokenizer": true
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "provider": "Anthropic",
+      "input": 4,
+      "output": 20,
+      "cache_hit": 0.2,
+      "new_tokenizer": true
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "provider": "Anthropic",
+      "input": 2,
+      "output": 10,
+      "cache_hit": 0.1,
+      "new_tokenizer": true
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "provider": "Anthropic",
+      "input": 0.1,
+      "output": 0.5,
+      "cache_hit": 0.01,
+      "new_tokenizer": true,
+      "long_context": {
+        "threshold": 100000,
+        "input": 0.5,
+        "output": 2.5,
+        "cache_hit": 0.05
+      }
+    },
+    {
+      "id": "claude-fable-5-1",
+      "name": "Claude Fable 5.1",
+      "provider": "Anthropic",
+      "input": 10,
+      "output": 50,
+      "cache_hit": 0.25,
+      "new_tokenizer": true
+    },
+    {
+      "id": "gpt-6-2-astra",
+      "name": "GPT-6.2 Astra (class example)",
+      "provider": "OpenAI",
+      "input": 8,
+      "output": 40,
+      "class_example": true
+    },
+    {
+      "id": "gpt-6-2-sol",
+      "name": "GPT-6.2 Sol (class example)",
+      "provider": "OpenAI",
+      "input": 2,
+      "output": 10,
+      "class_example": true
+    },
+    {
+      "id": "gpt-6-1-terra",
+      "name": "GPT-6.1 Terra (class example)",
+      "provider": "OpenAI",
+      "input": 1,
+      "output": 5,
+      "class_example": true
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna (class example)",
+      "provider": "OpenAI",
+      "input": 0.1,
+      "output": 0.5,
+      "class_example": true
+    }
+  ],
+  "embedding_models": [
+    {
+      "id": "voyage-4-large",
+      "name": "voyage-4-large",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.12,
+      "free_tokens": 200000000,
+      "note": "Highest quality general model"
+    },
+    {
+      "id": "voyage-4",
+      "name": "voyage-4",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.06,
+      "free_tokens": 200000000,
+      "note": "Balanced general model"
+    },
+    {
+      "id": "voyage-4-lite",
+      "name": "voyage-4-lite",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.02,
+      "free_tokens": 200000000,
+      "note": "Cheapest, fastest"
+    },
+    {
+      "id": "voyage-context-4",
+      "name": "voyage-context-4",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.12,
+      "free_tokens": 200000000,
+      "note": "Contextualized chunk embeddings"
+    },
+    {
+      "id": "voyage-code-4",
+      "name": "voyage-code-4",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.12,
+      "free_tokens": 200000000,
+      "note": "Code retrieval"
+    },
+    {
+      "id": "voyage-finance-2",
+      "name": "voyage-finance-2",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.12,
+      "free_tokens": 50000000,
+      "note": "Finance domain"
+    },
+    {
+      "id": "voyage-law-2",
+      "name": "voyage-law-2",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.12,
+      "free_tokens": 50000000,
+      "note": "Legal domain"
+    },
+    {
+      "id": "voyage-multimodal-3-5",
+      "name": "voyage-multimodal-3.5",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.12,
+      "free_tokens": 200000000,
+      "note": "Text + images; text price shown"
+    },
+    {
+      "id": "voyage-3-5",
+      "name": "voyage-3.5",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.06,
+      "note": "Previous generation"
+    },
+    {
+      "id": "voyage-3-5-lite",
+      "name": "voyage-3.5-lite",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.02,
+      "note": "Previous generation"
+    },
+    {
+      "id": "voyage-3-large",
+      "name": "voyage-3-large",
+      "provider": "Claude (Voyage AI)",
+      "price": 0.18,
+      "note": "Previous generation"
+    },
+    {
+      "id": "text-embedding-3-large",
+      "name": "text-embedding-3-large",
+      "provider": "OpenAI",
+      "price": 0.13,
+      "note": "Class example"
+    },
+    {
+      "id": "text-embedding-3-large-batch",
+      "name": "text-embedding-3-large (Batch)",
+      "provider": "OpenAI",
+      "price": 0.065,
+      "note": "Batch API, not real-time"
+    },
+    {
+      "id": "text-embedding-3-small",
+      "name": "text-embedding-3-small",
+      "provider": "OpenAI",
+      "price": 0.02,
+      "note": "Cheapest OpenAI model"
+    },
+    {
+      "id": "text-embedding-3-small-batch",
+      "name": "text-embedding-3-small (Batch)",
+      "provider": "OpenAI",
+      "price": 0.01,
+      "note": "Batch API, not real-time"
+    },
+    {
+      "id": "text-embedding-ada-002",
+      "name": "text-embedding-ada-002",
+      "provider": "OpenAI",
+      "price": 0.1,
+      "note": "Legacy"
+    }
+  ]
+}

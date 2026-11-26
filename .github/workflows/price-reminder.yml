@@ -1,0 +1,39 @@
+name: Price-list reminder
+
+on:
+  schedule:
+    # 09:00 UTC on the 1st of every month
+    - cron: '0 9 1 * *'
+  workflow_dispatch:
+
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read as_of from pricing.json
+        id: asof
+        run: echo "as_of=$(jq -r .as_of src/config/pricing.json)" >> $GITHUB_OUTPUT
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const asof = '${{ steps.asof.outputs.as_of }}';
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Check model prices (last updated ${asof})`,
+              body: [
+                `This is an automatic monthly reminder to review the pricing in \`src/config/pricing.json\`.`,
+                ``,
+                `**Pricing pages to spot-check:**`,
+                `- Anthropic Claude: https://docs.anthropic.com/en/docs/about-claude/pricing`,
+                `- OpenAI: https://openai.com/api/pricing/`,
+                `- Voyage AI (Claude embeddings): https://docs.voyageai.com/docs/pricing`,
+                ``,
+                `**How to update:** edit prices in \`src/config/pricing.json\`, bump \`as_of\`, run \`npm test\`, and push. Vercel redeploys automatically.`,
+              ].join('\n'),
+              labels: ['price-check']
+            });

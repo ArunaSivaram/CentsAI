@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QueryCost Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: exact, calm instrument — a money tool, newspaper-graphics restraint
+   IDEA: a bill of quantities — each input source measured, stacked, then priced per query and per month
+   PICTURE: the monthly cost, huge, over a stacked bar of what one query is made of
+   COLOUR and TYPE: white, black, concrete planes, safety yellow on the one result; Hanken Grotesk
+   LAYOUT: source cards + volume on the left, sticky readout on the right; table band below; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#f2f2ee);--mute:light-dark(#5b5b57,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--plane2:light-dark(#efefec,#222220);--line:light-dark(#111,#f2f2ee);--y:#ffe600;--yi:#111;--c3:light-dark(#7d7d77,#8f8f89);--c4:light-dark(#b9b9b3,#5e5e59)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:500;margin:0 0 8px;text-wrap:balance}
+h2{font-size:21px;font-weight:500;margin:0 0 12px}
+.lede{color:var(--mute);max-width:66ch;margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:28px;align-items:start}
+@media(min-width:901px){.readout{position:sticky;top:16px}}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+label,.lbl{font-weight:500;display:block;margin-bottom:6px}
+textarea{width:100%;resize:vertical;font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink)}
+textarea:focus,input:focus,button:focus-visible,select:focus,.filebtn:focus-within{outline:3px solid var(--y);outline-offset:2px}
+input[type=number],input[type=text],select{width:100%;min-height:44px;font:16px "Hanken Grotesk",sans-serif;padding:0 10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
+input[type=range]{width:100%;accent-color:var(--ink);height:44px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sub2{font-size:16px;font-weight:700;margin:0}.sub2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+.embed{background:var(--plane2);border-left:4px solid var(--c3);padding:12px;display:grid;gap:10px;margin-top:4px}
+.embed .tixEq{background:var(--bg)}
+.embsum{border:1.5px solid var(--line);border-left:8px solid var(--y);padding:14px;margin:4px 0 22px;display:grid;gap:12px;background:var(--bg)}
+.embgrid{display:grid;gap:18px}.embgrid .embsum{margin:0;box-shadow:6px 6px 0 var(--plane)}
+.embsum .legend li{grid-template-columns:minmax(0,1fr) auto auto}
+.tixEq{font-size:15px;line-height:1.5;background:var(--plane2)}
+.tixEq b{font-weight:700}
+.nowrap{flex-wrap:nowrap;gap:0}.nowrap select{width:auto;flex:none;border-left:0}
+button,.filebtn{min-height:44px;padding:0 16px;font:500 15px "Hanken Grotesk",sans-serif;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);cursor:pointer;display:inline-flex;align-items:center;border-radius:0}
+button:hover,.filebtn:hover{background:var(--plane2)}
+.filebtn{position:relative}.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.hint[hidden],[hidden]{display:none!important}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500;margin:0}
+.check input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.src{border:1.5px solid var(--line);margin-bottom:14px;background:var(--bg)}
+.src>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 14px;background:var(--plane2)}
+.src>header .check{font-size:17px}
+.sw{width:14px;height:14px;flex:none;display:inline-block}
+.tok{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.src .body{padding:14px;display:grid;gap:12px}
+.src.off .body{display:none}.src.off>header{background:var(--bg)}.src.off .tok{color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+.info{font-size:14px;color:var(--mute)}.info b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.docs{list-style:none;margin:0;padding:0}
+.docs li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--plane);padding:6px 0;font-size:15px}
+.docs li span{overflow-wrap:anywhere}.docs li small{color:var(--mute);white-space:nowrap}
+.del{min-height:36px;padding:0 12px}
+.vol{background:var(--plane);padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:600px){.vol{grid-template-columns:minmax(0,1fr)}}
+.vol .span{grid-column:1/-1}
+.eq{font-size:17px;background:var(--bg);padding:10px 14px;font-variant-numeric:tabular-nums}
+.eq b{font-weight:700}
+.readout{border:1.5px solid var(--line);padding:clamp(18px,2.5vw,28px);background:var(--bg)}
+.sub{color:var(--mute)}
+.big{font-size:clamp(48px,7.5vw,92px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:6px 0}
+.big mark{background:var(--y);color:var(--yi);padding:0 .08em}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.tiles div{background:var(--plane2);padding:10px 12px}
+.tiles span{display:block;font-size:13px;color:var(--mute)}
+.tiles strong{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stack{display:flex;height:30px;border:1.5px solid var(--line);background:var(--plane2)}
+.stack i{display:block;height:100%}
+.s-sys{background:var(--ink)}.s-user{background:var(--y)}.s-faq{background:var(--c3)}.s-tix{background:var(--c4)}
+.s-docs{background:repeating-linear-gradient(45deg,var(--ink) 0 2px,var(--plane2) 2px 7px)}
+.legend{margin:10px 0 0;padding:0;list-style:none;font-size:15px}
+.legend li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--plane);font-variant-numeric:tabular-nums}
+.legend li em{font-style:normal;color:var(--mute);white-space:nowrap;text-align:right;min-width:5.5em}
+.legend li b{font-weight:500;white-space:nowrap;text-align:right}
+.ladder{margin-top:20px}
+.m{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--plane);cursor:pointer}
+.m:hover .name{text-decoration:underline}
+.m.sel .name{font-weight:700}
+.name{font-size:15px;overflow-wrap:anywhere}
+.name small{display:block;color:var(--mute);font-size:13px}
+.bar{height:14px;background:var(--plane2);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.m.sel .bar i{background:var(--y);outline:1.5px solid var(--ink)}
+.cost{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--plane);text-align:right;white-space:nowrap}
+th{font-weight:500;font-size:14px;color:var(--mute);border-bottom:1.5px solid var(--line);white-space:normal;vertical-align:bottom;min-width:7em}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+.plane{background:var(--plane2)}
+.formula{font-size:15px;background:var(--bg);border-left:4px solid var(--y);padding:10px 14px;margin:0 0 16px}
+.formula div{padding:2px 0}
+.addrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:20px}
+@media(max-width:800px){.addrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addrow .row{grid-column:1/-1}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.cols p{margin:0 0 10px;max-width:62ch}
+pre{background:var(--bg);border:1.5px solid var(--line);padding:14px;font-size:13px;line-height:1.5;margin:10px 0 0}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.m{grid-template-columns:7em minmax(0,1fr) 5.5em}}
+@media(prefers-reduced-motion:no-preference){.bar i,.stack i{transition:width .35s ease}}
+/* ---- polish ---- */
+.top{background:#111;color:#f2f2ee;padding:12px max(5vw,16px);border-bottom:4px solid var(--y)}
+.topin{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand b{display:block;font-size:20px;font-weight:700;line-height:1.1}
+.brand small{display:block;font-size:13px;color:#b9b9b3}
+.logo{display:flex;align-items:flex-end;gap:3px;height:30px}
+.logo i{width:7px;background:#f2f2ee}.logo i:nth-child(1){height:40%}.logo i:nth-child(2){height:65%}.logo i:nth-child(3){height:100%;background:var(--y)}.logo i:nth-child(4){height:55%}
+.topr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.refresh{min-height:34px;background:transparent;color:#f2f2ee;border-color:#f2f2ee;font-size:14px;padding:0 12px}
+.refresh:hover{background:#2a2a28}
+.refresh:disabled{opacity:.6;cursor:wait}
+.topmsg{margin:8px auto 0;font-size:13px;color:#d8d8d4}.topmsg:empty{display:none}
+.chip{background:var(--y);color:#111;font-weight:500;font-size:14px;padding:6px 12px;white-space:nowrap}
+.hero{background:linear-gradient(var(--plane2),var(--plane2)) top/100% 260px no-repeat}
+.step{display:flex;align-items:center;gap:10px;font-size:21px;margin:0 0 14px}
+.step span{width:30px;height:30px;flex:none;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:16px;font-weight:700}
+.vol{margin-bottom:8px}
+.src{box-shadow:6px 6px 0 var(--plane)}
+.src.off{box-shadow:none;border-style:dashed}
+.readout{--bg:#111;--ink:#f2f2ee;--mute:#a9a9a3;--plane:#33332f;--plane2:#242422;--line:#f2f2ee;--c3:#8f8f89;--c4:#5e5e59;background:#111;color:var(--ink);border:0;box-shadow:10px 10px 0 var(--y)}
+.readout{outline:1px solid #3a3a37}
+.readout .big mark{box-shadow:0 0 0 2px #111}
+.ladlbl{margin-top:22px}
+.ladder{margin-top:6px}
+.dl{width:100%;justify-content:center;margin-top:16px;background:var(--y);color:#111;border-color:var(--y);font-weight:700}
+.dl:hover{background:#fff176}
+.dlrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-top:22px;border-top:1.5px solid var(--line);padding-top:18px}
+.dlrow .dl{width:auto;margin:0;border-color:#111}
+.dlrow .hint{margin:0}
+@media(max-width:700px){.dlrow{grid-template-columns:minmax(0,1fr)}.dlrow .dl{width:100%}}
+.disclaimer{background:var(--bg);border:1.5px solid var(--line);border-left:8px solid var(--y);padding:12px 16px;margin:0 0 16px;font-size:15px}
+.foot{background:#111;color:#b9b9b3;font-size:14px;padding-block:24px}
+.foot p{margin:0;max-width:90ch}.foot b{color:#f2f2ee}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap topin">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><b>QueryCost Planner</b><small>Claude token and cost calculator for prompts and RAG</small></span></div>
+  <div class="topr"><span class="chip">Prices as of <span class="asof">22 Nov 2026</span></span><button type="button" id="refresh" class="refresh">Refresh prices</button></div>
+</div><p class="wrap topmsg" id="refreshMsg" aria-live="polite"></p></header>
+
+<section class="band hero"><div class="wrap">
+  <h1>What does one query cost, and what does a month cost?</h1>
+  <p class="lede">Build a query from its parts: system prompt, user prompt, and the top K chunks retrieved from your FAQ, support tickets and files. Set the daily volume, compare every model, then download the workings as a spreadsheet with live formulas.</p>
+
+  <div class="grid">
+    <div>
+      <h2 class="step"><span>1</span>Build one query</h2>
+      <!-- System prompt -->
+      <section class="src" id="card-sys">
+        <header><label class="check"><input type="checkbox" id="on-sys" checked><i class="sw s-sys"></i>System prompt</label><span class="tok" id="tok-sys"></span></header>
+        <div class="body">
+          <textarea id="t-sys" rows="5" aria-label="System prompt text"></textarea>
+        </div>
+      </section>
+
+      <!-- User prompt -->
+      <section class="src" id="card-user">
+        <header><label class="check"><input type="checkbox" id="on-user" checked><i class="sw s-user"></i>User prompt</label><span class="tok" id="tok-user"></span></header>
+        <div class="body">
+          <textarea id="t-user" rows="3" aria-label="User prompt text"></textarea>
+          <p class="hint">Paste a typical user question. Its length is used as the average for every query.</p>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="src" id="card-faq">
+        <header><label class="check"><input type="checkbox" id="on-faq" checked><i class="sw s-faq"></i>FAQ, Top-K chunking</label><span class="tok" id="tok-faq"></span></header>
+        <div class="body">
+          <h3 class="sub2">Sent to Claude per query</h3>
+          <div><label for="faqMode">Size of each retrieved FAQ</label>
+            <select id="faqMode"><option value="words">Use words per FAQ from the RAG embedding section</option><option value="text">Count from a pasted FAQ or a file</option></select></div>
+          <div class="faqText">
+          <textarea id="t-faq" rows="6" aria-label="FAQ text"></textarea>
+          <div class="row"><label class="filebtn">Load FAQ file<input type="file" id="f-faq" accept=".txt,.md,.pdf,.docx,.csv,.xlsx,.xls"></label><span class="hint" id="s-faq" aria-live="polite"></span></div>
+          <p class="hint">One chunk per question and answer. Entries are split at lines starting with “Q:”, “Q1.”, “Question 1:” or a numbered question ending in “?”, otherwise at blank lines.</p>
+          </div>
+          <div class="two">
+            <div><label for="k-faq">Top K (Q&amp;A pairs per query)</label><input type="number" id="k-faq" min="1" step="1" value="3"></div>
+            <div><label class="check"><input type="checkbox" id="all-faq">Send the whole FAQ (no retrieval)</label></div>
+          </div>
+          <div class="info" id="m-faq"></div>
+          <div class="embed">
+            <h3 class="sub2">RAG embedding tokens <small>one-time, to index the FAQs</small></h3>
+            <div class="two">
+              <div><label for="n-faq">Number of FAQs</label><input type="number" id="n-faq" min="0" step="10" value="200"></div>
+              <div><label for="w-faq">Average words per FAQ (question + answer)</label><input type="number" id="w-faq" min="0" step="10" value="80"></div>
+              <div><label for="r-faq">Tokens per word</label><input type="number" id="r-faq" min="0" step="0.1" value="1.3"></div>
+              <div class="eq tixEq" id="faqEq"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DB tickets -->
+      <section class="src" id="card-tix">
+        <header><label class="check"><input type="checkbox" id="on-tix" checked><i class="sw s-tix"></i>DB tickets, Top-K chunking</label><span class="tok" id="tok-tix"></span></header>
+        <div class="body">
+          <h3 class="sub2">Sent to Claude per query</h3>
+          <div><label for="tixMode">Size of each retrieved ticket</label>
+            <select id="tixMode"><option value="words">Use words per ticket from the RAG embedding section</option><option value="text">Count from pasted tickets or an export file</option></select></div>
+          <div class="tixText">
+          <textarea id="t-tix" rows="6" aria-label="Ticket text"></textarea>
+          <div class="row"><label class="filebtn">Load ticket export<input type="file" id="f-tix" accept=".csv,.xlsx,.xls,.txt,.json"></label><span class="hint" id="s-tix" aria-live="polite"></span></div>
+          <p class="hint">One chunk per ticket. A CSV or Excel export becomes one ticket per row, written as “column: value” lines. Pasted text is split at blank lines, or one ticket per line.</p>
+          </div>
+          <div class="two">
+            <div><label for="k-tix">Top K (tickets per query)</label><input type="number" id="k-tix" min="1" step="1" value="5"></div>
+            <div><label class="check"><input type="checkbox" id="all-tix">Send all tickets (no retrieval)</label></div>
+          </div>
+          <div class="info" id="m-tix"></div>
+          <div class="embed">
+            <h3 class="sub2">RAG embedding tokens <small>one-time, to index the tickets</small></h3>
+            <div class="two">
+              <div><label for="n-tix">Number of tickets</label><input type="number" id="n-tix" min="0" step="100" value="10000"></div>
+              <div><label for="w-tix">Average words per ticket</label><input type="number" id="w-tix" min="0" step="10" value="120"></div>
+              <div><label for="r-tix">Tokens per word</label><input type="number" id="r-tix" min="0" step="0.1" value="1.3"></div>
+              <div class="eq tixEq" id="tixEq"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Documents -->
+      <section class="src" id="card-docs">
+        <header><label class="check"><input type="checkbox" id="on-docs" checked><i class="sw s-docs"></i>PDF, Excel, Word files</label><span class="tok" id="tok-docs"></span></header>
+        <div class="body">
+          <h3 class="sub2">Sent to Claude per query</h3>
+          <div><label for="docMode">Size of the files</label>
+            <select id="docMode"><option value="words">Use PDFs and words per PDF from the RAG embedding section</option><option value="files">Read the actual files</option></select></div>
+          <div class="docFiles">
+          <div class="row">
+            <label class="filebtn">Add files<input type="file" id="f-docs" multiple accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md"></label>
+            <button type="button" id="sampleDoc">Add sample policy document</button>
+          </div>
+          <p class="hint" id="s-docs" aria-live="polite">PDF, Word (.docx), Excel (.xlsx, .xls), CSV or text. Files are read in your browser, never uploaded.</p>
+          <ul class="docs" id="docList"></ul>
+          </div>
+          <div class="two">
+            <div><label for="cs">Chunk size</label><div class="row nowrap"><input type="number" id="cs" min="1" step="50" value="500"><select id="unit" aria-label="Chunk size unit"><option value="chars">characters</option><option value="tokens">tokens</option><option value="words">words</option></select></div></div>
+            <div><label for="ov">Chunk overlap</label><input type="number" id="ov" min="0" step="10" value="100"></div>
+            <div><label for="k-docs">Top K (chunks per query)</label><input type="number" id="k-docs" min="1" step="1" value="4"></div>
+            <div><label class="check"><input type="checkbox" id="all-docs">Send whole files (no retrieval)</label></div>
+          </div>
+          <div class="info" id="m-docs"></div>
+          <div class="embed">
+            <h3 class="sub2">RAG embedding tokens <small>one-time, to index the PDFs</small></h3>
+            <div class="two">
+              <div><label for="n-docs">Number of PDFs</label><input type="number" id="n-docs" min="0" step="10" value="50"></div>
+              <div><label for="w-docs">Average words per PDF</label><input type="number" id="w-docs" min="0" step="100" value="3000"></div>
+              <div><label for="r-docs">Tokens per word</label><input type="number" id="r-docs" min="0" step="0.1" value="1.3"></div>
+              <div class="eq tixEq" id="docsEq"></div>
+            </div>
+            <div class="info" id="docsChunkEmb"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Volume -->
+      <h2 class="step"><span>2</span>Set the volume</h2>
+      <div class="vol">
+        <div><label for="out">Output tokens per query</label><input type="number" id="out" min="0" step="50" value="300"></div>
+        <div><label for="qpd">Queries per day</label><input type="number" id="qpd" min="0" step="10" value="5000"></div>
+        <div><label for="days">Days in a month</label><input type="number" id="days" min="1" max="31" step="1" value="30"></div>
+        <div class="span eq" id="volEq"></div>
+        <div class="span two">
+          <div><label for="cache">Input served from prompt cache: <span id="cacheV">0%</span></label><input type="range" id="cache" min="0" max="95" step="5" value="0"><p class="hint">A system prompt repeated on every query can be cached.</p></div>
+          <div><label class="check"><input type="checkbox" id="batch">Batch API (50% off)</label><label class="check"><input type="checkbox" id="us">US-only inference (×1.1)</label></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="readout" aria-live="polite">
+      <div class="sub" id="selName"></div>
+      <div class="big"><mark id="bigCost">$0</mark></div>
+      <div class="sub">total cost per month</div>
+      <div class="tiles">
+        <div><span>Total input tokens per query</span><strong id="tIn">0</strong></div>
+        <div><span>Output tokens per query</span><strong id="tOut">0</strong></div>
+        <div><span>Total cost per query</span><strong id="tQ">$0</strong></div>
+        <div><span>Monthly query volume</span><strong id="tVol">0</strong></div>
+      </div>
+      <p class="note" id="embNote"></p>
+      <span class="lbl">What one query's input is made of</span>
+      <div class="stack" id="stack" aria-hidden="true"></div>
+      <ul class="legend" id="legend"></ul>
+      <span class="lbl ladlbl">Cost per month by model</span>
+      <div class="ladder" id="ladder"></div>
+      <p class="note">Click a model to make it the headline.</p>
+      <button type="button" class="dl" data-dl>Download spreadsheet (.xlsx) with formulas</button>
+      <p class="note dlmsg" aria-live="polite"></p>
+      <p class="note">Estimates only. Claude API list prices as of <span class="asof">22 Nov 2026</span>.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band plane"><div class="wrap">
+  <h2 class="step"><span>3</span>Compare models</h2>
+  <div class="disclaimer" role="note"><b>Pricing disclaimer.</b> Claude prices on this page are Anthropic's Claude API list prices in USD as of <span class="asofLong">22 November 2026</span>, taken from platform.claude.com/docs/en/about-claude/pricing. Prices can change at any time, and taxes, volume discounts, negotiated rates and third-party platforms (AWS, Google Cloud) aren't reflected. Token counts are estimates. Check current pricing before you budget.</div>
+  <div class="formula">
+    <div>Cost per input query = input cost per 1M × total input tokens per query ÷ 1,000,000</div>
+    <div>Cost per output query = output cost per 1M × total output tokens per query ÷ 1,000,000</div>
+    <div>Total cost per query = cost per input query + cost per output query</div>
+    <div>Monthly query volume = queries per day × days in a month</div>
+    <div>Total cost per month = total cost per query × monthly query volume</div>
+    <p class="hint">Exact when prompt caching is 0% and Batch / US-only are off; those settings adjust both costs.</p>
+  </div>
+  <div class="scroll"><table id="tbl"></table></div>
+  <form id="addForm" class="addrow">
+    <div><label for="nmName">Add a model</label><input type="text" id="nmName" placeholder="e.g. GPT-6.2 Astra" required maxlength="40"></div>
+    <div><label for="nmIn">Input cost ($) per 1M</label><input type="number" id="nmIn" min="0" step="0.01" required></div>
+    <div><label for="nmOut">Output cost ($) per 1M</label><input type="number" id="nmOut" min="0" step="0.01" required></div>
+    <div class="row"><button type="submit">Add model</button><button type="button" id="copyTbl">Copy table</button></div>
+  </form>
+  <div class="dlrow"><button type="button" class="dl" data-dl>Download spreadsheet (.xlsx) with formulas</button><p class="hint">Two sheets: <b>Inputs</b> (each source's Top K and tokens per chunk, output tokens, queries per day, days per month) and <b>Cost by model</b>, where every cost is an Excel formula linked to the inputs. Change an input in Excel and all costs update.</p></div>
+  <p class="note dlmsg" aria-live="polite"></p>
+  <p class="hint" id="tblMsg" aria-live="polite"></p>
+  <p class="note">Models you add are counted with the older-tokenizer estimate (no ×1.3) and saved in this browser; prompt-cache hits for them are priced at 10% of input. Models with long-prompt pricing (such as Claude Haiku 5.5) switch to their higher rate when a query's input passes the threshold.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 class="step"><span>4</span>Embedding costs</h2>
+  <p class="lede" style="margin-bottom:16px">Embedding runs on a separate embedding model, not Claude, so these costs are kept apart from the Claude query cost above. The token counts come from the RAG embedding sections in step 1 and the volume in step 2.</p>
+  <div class="embgrid">
+<div class="embsum">
+        <h3 class="sub2">RAG embedding total for the knowledge base <small>one-time; not part of the per-query cost</small></h3>
+        <ul class="legend" id="embList"></ul>
+        <h3 class="sub2">Total cost of RAG embedding <small>Voyage AI models recommended in Claude's docs, prices as of <span class="asof">22 Nov 2026</span></small></h3>
+        <p class="formula" style="margin:0">Total cost of RAG embedding = total embedding tokens ÷ 1,000,000 × embedding model price per 1M tokens</p>
+        <div class="scroll"><table id="embTbl"></table></div>
+        <div class="two">
+          <div><label for="embPrice">Another embedding model ($ per 1M tokens, optional)</label><input type="number" id="embPrice" min="0" step="0.01" placeholder="e.g. 0.10"></div>
+          <div><label class="check"><input type="checkbox" id="embFree">Subtract Voyage's free tier (first 200M tokens per account)</label></div>
+        </div>
+        <p class="hint">Anthropic doesn't make its own embedding model; its Claude docs point to Voyage AI. Embedding is a one-time cost when you index the knowledge base, plus re-embedding when content changes.</p>
+      </div>
+<div class="embsum">
+        <h3 class="sub2">RAG embedding of user queries <small>every query is embedded to search the knowledge base; recurring monthly</small></h3>
+        <div class="two">
+          <div><label for="qTok">Tokens per user query</label><input type="number" id="qTok" min="0" step="1" placeholder="from the user prompt above"><p class="hint" id="qTokHint"></p></div>
+          <div class="eq tixEq" id="qEq"></div>
+        </div>
+        <p class="formula" style="margin:0">Total cost of embedding user queries = total tokens per month × cost per 1M tokens ÷ 1,000,000</p>
+        <div class="scroll"><table id="qTbl"></table></div>
+      </div>
+<div class="embsum">
+        <h3 class="sub2">Total cost of embedding <small>RAG embeddings + user query embeddings</small></h3>
+        <p class="formula" style="margin:0">Total cost of embedding = total cost of RAG embedding + total cost of embedding user queries</p>
+        <div class="scroll"><table id="eTotTbl"></table></div>
+        <p class="hint">RAG embedding of the knowledge base is one-time, so this total is the first month's cost. After that, each month costs the user query embedding only, unless you re-embed changed content.</p>
+      </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>How the estimate works</h2>
+    <p>Claude's tokenizer isn't available in the browser, so this page approximates it: short English words are usually one token, longer words split into several, punctuation and line breaks are their own tokens, numbers split into groups of about three digits, and Chinese, Japanese and Korean characters count roughly one token each. That gives a count for the older tokenizer (Claude Sonnet 4.6, Haiku 4.5 and earlier). Claude 4.7 and later models produce about 30% more tokens for the same text, so they are counted at ×1.3. Expect about 10–15% accuracy on English prose.</p>
+    <p>For FAQ and tickets, each entry is one chunk. Entries vary in length, so Top K uses the average entry, and each card shows the range from the K shortest to the K longest. For files, chunks start every (chunk size − overlap); a character chunk size is converted to tokens with each file's own characters-per-token ratio.</p>
+    <p>File text only: when a PDF is sent to Claude directly (not as retrieved chunks), each page is also processed as an image, which adds tokens. Scanned PDFs have no text layer and count as almost nothing. Old .doc files can't be read; save them as .docx or PDF. Embedding costs for indexing chunks aren't included, because they run on a separate embedding model. Loaded files aren't kept after you close the page; typed text is.</p>
+  </div>
+  <div>
+    <h2>Getting the exact number</h2>
+    <p>For a precise count, Anthropic's token-counting endpoint returns the real figure for a specific model, and is free to call. Send the full assembled prompt (system prompt, retrieved chunks and user question).</p>
+    <div class="row"><button id="copy" type="button">Copy curl command</button><span id="copied" class="hint"></span></div>
+<pre id="curl"><code>curl https://api.anthropic.com/v1/messages/count_tokens \
+  -H "x-api-key: $ANTHROPIC_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "content-type: application/json" \
+  -d '{
+    "model": "claude-opus-5-5",
+    "system": "Your system prompt",
+    "messages": [{"role": "user", "content": "Retrieved chunks + user question"}]
+  }'</code></pre>
+    <p class="note">The response is <code>{"input_tokens": N}</code>. In Python: <code>client.messages.count_tokens(model=..., system=..., messages=[...])</code>.</p>
+  </div>
+</div></section>
+
+<footer class="band foot"><div class="wrap">
+  <p><b>QueryCost Planner</b> · Claude API list prices as of <span class="asofLong">22 November 2026</span> · Token counts are estimates (about ±10–15% on English text). Not affiliated with or endorsed by Anthropic. Verify current prices before making budget decisions.</p>
+</div></footer>
+
+<script>
+{
+const FALLBACK={"as_of":"2026-11-22","checked_at":"2026-11-22T13:10:00Z","models":[
+  {"id":"fable52","name":"Claude Fable 5.2","input":8,"output":40,"cache_hit":0.20,"new_tokenizer":true},
+  {"id":"opus55","name":"Claude Opus 5.5","input":4,"output":20,"cache_hit":0.20,"new_tokenizer":true},
+  {"id":"sonnet55","name":"Claude Sonnet 5.5","input":2,"output":10,"cache_hit":0.10,"new_tokenizer":true},
+  {"id":"haiku55","name":"Claude Haiku 5.5","input":0.10,"output":0.50,"cache_hit":0.01,"new_tokenizer":true,"long_context":{"threshold":100000,"input":0.50,"output":2.50,"cache_hit":0.05}},
+  {"id":"fable51","name":"Claude Fable 5.1","input":10,"output":50,"cache_hit":0.25,"new_tokenizer":true}],
+  "embedding_models":[{"id":"voyage-4-large","name":"voyage-4-large","price":0.12,"free_tokens":200000000},{"id":"voyage-4","name":"voyage-4","price":0.06,"free_tokens":200000000},{"id":"voyage-4-lite","name":"voyage-4-lite","price":0.02,"free_tokens":200000000}]};
+const MODELS=[];
+let PRICING=FALLBACK;
+const toModel=m=>({id:String(m.id),name:String(m.name),inp:+m.input,out:+m.output,hit:m.cache_hit!=null?+m.cache_hit:+m.input*0.1,newTok:m.new_tokenizer!==false,
+  long:m.long_context?{th:+m.long_context.threshold||100000,inp:+m.long_context.input,out:+m.long_context.output,hit:m.long_context.cache_hit!=null?+m.long_context.cache_hit:+m.long_context.input*0.1}:null});
+function validPricing(p){return p&&/^\d{4}-\d{2}-\d{2}$/.test(p.as_of)&&Array.isArray(p.models)&&p.models.length>0&&p.models.every(m=>m&&m.id&&m.name&&isFinite(+m.input)&&isFinite(+m.output)&&+m.input>=0&&+m.output>=0)}
+function applyPricing(p){
+  if(!Array.isArray(p.embedding_models)||!p.embedding_models.length)p.embedding_models=FALLBACK.embedding_models;
+  PRICING=p;
+  const customs=MODELS.filter(m=>m.custom);
+  MODELS.splice(0,MODELS.length,...p.models.map(toModel),...customs);
+  const d=new Date(p.as_of+'T00:00:00');
+  const short=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),long=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  document.querySelectorAll('.asof').forEach(e=>e.textContent=short);
+  document.querySelectorAll('.asofLong').forEach(e=>e.textContent=long);
+}
+
+const SAMPLE={
+sys:`You are GoBot, the customer support assistant for a Singapore car-sharing app. Answer only from the FAQ entries, past support tickets and policy documents provided in <context>. If the answer isn't there, say you don't know and offer to connect the member to a human agent. Keep answers under 120 words, friendly and plain. Never promise a refund or waiver; explain the process instead. Reply in the member's language.`,
+user:`I returned the car 20 minutes late because of an accident jam on the PIE. Will I be charged a late fee, and can it be waived?`,
+faq:`Car-sharing app FAQ
+
+Q: How do I book a car?
+A: Open the app, choose a pick-up point on the map, select a car and a time slot, then tap Book. You'll get a confirmation with the car's plate number and location.
+
+Q: How do I unlock the car?
+A: When you're within 20 metres of the car, tap Unlock in the app. Bluetooth must be on. If it doesn't unlock after three tries, call the support line from the app.
+
+Q: How is the trip priced?
+A: You pay an hourly rate plus a per-kilometre charge. Fuel is included. The total is shown before you confirm and charged to your saved card after the trip ends.
+
+Q: Can I extend my booking?
+A: Yes, tap Extend before your booking ends, as long as the car isn't booked by someone else straight after you.
+
+Q: What if I return the car late?
+A: A late-return fee applies for every 15 minutes past your booking, because the next member may be waiting.
+
+Q: Do I need to refuel?
+A: Only if the tank is below a quarter full at the end of your trip. Use the fuel card in the glovebox; you won't be charged.
+
+Q: What happens if the car is damaged?
+A: Take photos before you start the trip and report any damage in the app. If an accident happens during your trip, stop safely, call the support line and follow the in-app accident steps.
+
+Q: How do I cancel?
+A: Cancel from the Bookings tab. Cancellations more than an hour before the start are free; later ones are charged a small fee.`,
+tix:`Ticket #48213
+Category: Late return
+Summary: Member returned car 25 min late due to accident on CTE; asked for fee waiver.
+Resolution: Waived once as goodwill after checking LTA traffic alert; noted on account.
+
+Ticket #48377
+Category: Unlock failure
+Summary: Car would not unlock after 3 attempts at Tampines Hub; Bluetooth on.
+Resolution: Remote unlock by ops; booking start time adjusted by 10 min.
+
+Ticket #48402
+Category: Billing
+Summary: Member charged twice for one trip on 3 Nov.
+Resolution: Duplicate charge reversed within 3 working days.
+
+Ticket #48519
+Category: Late return
+Summary: Returned 40 min late, no reason given; asked for waiver.
+Resolution: Fee upheld; explained policy and the Extend option.
+
+Ticket #48630
+Category: Damage
+Summary: Scratch on rear bumper found at start of trip; photos uploaded.
+Resolution: Logged as pre-existing; member not charged.
+
+Ticket #48711
+Category: Fuel
+Summary: Tank under a quarter at pick-up; member refuelled with fuel card.
+Resolution: Thanked member; 30 driving credits added.`,
+doc:`Member Policy: Late Returns, Extensions and Fees
+
+1. Purpose. This policy explains how bookings end, what happens when a car is returned late, and when fees may be reduced or waived. It applies to all members using the app in Singapore.
+
+2. Ending a trip. A trip ends when the member parks in the designated lot, locks the car through the app and the app confirms the return. A car left outside the designated lot is not considered returned.
+
+3. Extensions. Members can extend a booking from the app until its end time, provided the car has not been booked by another member immediately afterwards. Extensions are charged at the same hourly rate as the original booking.
+
+4. Late returns. If a car is returned after the booking end time without an extension, a late-return fee is charged for each 15-minute block or part of a block. Members are also charged the hourly and per-kilometre rate for the extra time used.
+
+5. Waivers. Customer support may waive a late-return fee once in any 12-month period when the delay was caused by circumstances outside the member's control, such as a road accident, road closure or vehicle fault, and the member contacted support before the booking ended or provides evidence afterwards. Waivers are recorded on the member's account. A second waiver within 12 months requires approval from a team lead.
+
+6. Impact on the next member. When a late return delays the next member's booking, the next member is offered a free 30-minute extension or a full refund for the delayed booking. Repeated late returns may lead to account review.
+
+7. Evidence. Acceptable evidence includes traffic alerts from LTA, a police report reference, or photos showing the road condition, timestamped during the booking.
+
+8. Disputes. Members who disagree with a fee can raise a dispute in the app within 14 days of the trip. Disputes are reviewed within 5 working days, and the outcome is sent by email.`
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SRC=['sys','user','faq','tix','docs'];
+const NAMES={sys:'System prompt',user:'User prompt',faq:'FAQ',tix:'DB tickets',docs:'Files'};
+let docs=[], selected='opus55', HEAD=[], TROWS=[], LAST=null, EMBLAST=null;
+
+let custom=[];try{custom=JSON.parse(localStorage.getItem('ctcModels')||'[]')}catch(e){}
+if(!Array.isArray(custom))custom=[];
+custom.forEach(c=>{if(c&&c.name)MODELS.push({id:c.id,name:c.name,inp:+c.inp,out:+c.out,hit:c.inp*0.1,newTok:false,custom:true})});
+const saveCustom=()=>{try{localStorage.setItem('ctcModels',JSON.stringify(MODELS.filter(m=>m.custom).map(({id,name,inp,out})=>({id,name,inp,out}))))}catch(e){}};
+
+/* ---------- token estimate (older tokenizer) ---------- */
+function legacyTokens(s){
+  if(!s)return 0;
+  const re=/[぀-ヿ㐀-鿿가-힯豈-﫿]|[A-Za-zÀ-ɏ]+|\d+|\n+|[ \t]+|[^\sA-Za-z\d]/g;
+  let n=0,m;
+  while((m=re.exec(s))){
+    const t=m[0];
+    if(/^[ \t]+$/.test(t)){n+=t.length>1?Math.ceil((t.length-1)/4):0;continue}
+    if(/^\n+$/.test(t)){n+=1;continue}
+    if(/^\d+$/.test(t)){n+=Math.ceil(t.length/3);continue}
+    if(/^[A-Za-zÀ-ɏ]+$/.test(t)){n+=t.length<=6?1:Math.ceil(t.length/4.2);continue}
+    n+=1;
+  }
+  return Math.max(1,n);
+}
+function splitFaq(s){
+  const lines=s.replace(/\r/g,'').split('\n');
+  const q=/^\s*(?:Q\s*\d*\s*[:.)\-]|Question\s*\d*\s*[:.)\-]|\d+\s*[.)]\s+.*\?\s*$)/i;
+  let e=[];
+  if(lines.filter(l=>q.test(l)).length>=2){
+    let cur=[];
+    for(const l of lines){if(q.test(l)&&cur.join('').trim()){e.push(cur.join('\n'));cur=[]}cur.push(l)}
+    if(cur.join('').trim())e.push(cur.join('\n'));
+    if(e.length>1&&!q.test(e[0].split('\n').find(l=>l.trim())||''))e.shift();
+  }else e=s.split(/\n\s*\n/);
+  e=e.map(x=>x.trim()).filter(Boolean);
+  return e.length?e:[s];
+}
+function splitTickets(s){
+  const blocks=s.replace(/\r/g,'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  if(blocks.length>1)return blocks;
+  const lines=s.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(lines.length>1&&/^[^,\t\d]+([,\t][^,\t\d]+)+$/.test(lines[0]))lines.shift();
+  return lines.length?lines:[s];
+}
+function retrieve(toks,K,all){
+  const n=toks.length,sum=toks.reduce((a,b)=>a+b,0);
+  if(!n)return{sent:0,n:0,k:0};
+  if(all)return{sent:sum,n,k:n,all:true};
+  const k=Math.min(Math.max(1,K),n),asc=[...toks].sort((a,b)=>a-b);
+  return{sent:sum/n*k,n,k,avg:sum/n,lo:asc.slice(0,k).reduce((a,b)=>a+b,0),hi:asc.slice(-k).reduce((a,b)=>a+b,0),total:sum};
+}
+function docChunks(){
+  const cs=Math.max(1,+$('cs').value||1),ov=Math.min(Math.max(0,+$('ov').value||0),cs-1),byChars=$('unit').value==='chars';
+  if($('docMode').value==='words'){
+    const N=Math.max(0,Math.round(+$('n-docs').value||0)),w=Math.max(0,+$('w-docs').value||0),ratio=Math.max(0,+$('r-docs').value||0);
+    const toTok=$('unit').value==='words'?ratio:1,csT=cs*toTok,ovT=ov*toTok,perPdf=w*ratio;
+    const cpp=!perPdf?0:perPdf<=csT?1:Math.ceil((perPdf-ovT)/(csT-ovT)),chunkT=Math.min(csT,perPdf),n=N*cpp;
+    const all=$('all-docs').checked,k=all?n:Math.min(Math.max(1,Math.round(+$('k-docs').value||1)),n);
+    return{fixed:true,words:true,pdfs:N,w,ratio,perPdf,cpp,n,per:chunkT,csT,ovT,totalWords:N*w,total:N*perPdf,k,all,sent:!n?0:all?N*perPdf:k*chunkT};
+  }
+  let n=0,tokSum=0,total=0;
+  for(const d of docs){
+    const len=byChars?d.chars:d.legacy, conv=byChars?d.legacy/Math.max(1,d.chars):1;
+    const ni=len<=cs?1:Math.ceil((len-ov)/(cs-ov));
+    n+=ni;tokSum+=ni*Math.min(cs*conv,d.legacy);total+=d.legacy;
+  }
+  const K=Math.round(+$('k-docs').value||1);
+  if(!n)return{sent:0,n:0,k:0};
+  if($('all-docs').checked)return{sent:total,n,k:n,all:true,total};
+  const k=Math.min(Math.max(1,K),n);
+  return{sent:tokSum/n*k,n,k,avg:tokSum/n,total};
+}
+function compute(){
+  const P={};
+  for(const id of SRC){
+    const on=$('on-'+id).checked;
+    let r={sent:0};
+    if(id==='sys'||id==='user')r={sent:legacyTokens($('t-'+id).value)};
+    else if(id==='faq'&&$('faqMode').value!=='words'){const t=$('t-faq').value;r=t.trim()?retrieve(splitFaq(t).map(legacyTokens),Math.round(+$('k-faq').value||1),$('all-faq').checked):{sent:0,n:0}}
+    else if((id==='tix'||id==='faq')&&$(id+'Mode').value==='words'){
+      const n=Math.max(0,Math.round(+$('n-'+id).value||0)),w=Math.max(0,+$('w-'+id).value||0),ratio=Math.max(0,+$('r-'+id).value||0);
+      const per=w*ratio,K=Math.min(Math.max(1,Math.round(+$('k-'+id).value||1)),n||1),all=$('all-'+id).checked;
+      r={fixed:true,words:true,n,w,ratio,per,totalWords:n*w,total:n*per,k:all?n:K,all,sent:!n?0:all?n*per:K*per};
+    }
+    else if(id==='tix'){const t=$('t-tix').value;r=t.trim()?retrieve(splitTickets(t).map(legacyTokens),Math.round(+$('k-tix').value||1),$('all-tix').checked):{sent:0,n:0}}
+    else r=docChunks();
+    r.on=on;P[id]=r;
+  }
+  return P;
+}
+
+/* ---------- money ---------- */
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+function fmt$(v){
+  if(!v)return'$0';
+  if(v<0.01)return'$'+v.toFixed(5);
+  if(v<1)return'$'+v.toFixed(4);
+  if(v<1000)return'$'+v.toFixed(2);
+  return'$'+Math.round(v).toLocaleString('en-US');
+}
+function price(m,inTok,outTok){
+  const r=(m.long&&inTok>m.long.th)?m.long:m;
+  const c=$('cache').value/100,b=$('batch').checked?0.5:1,g=$('us').checked?1.1:1;
+  const inC=(inTok*(1-c)*r.inp+inTok*c*r.hit)/1e6*b*g, outC=outTok*r.out/1e6*b*g;
+  return{inC,outC,total:inC+outC,rate:r,longTier:r!==m};
+}
+
+/* ---------- render ---------- */
+function render(){
+  const P=compute();
+  const o=Math.max(0,+$('out').value||0),qpd=Math.max(0,+$('qpd').value||0),days=Math.max(1,Math.round(+$('days').value||1));
+  const vol=qpd*days;
+  $('cacheV').textContent=$('cache').value+'%';
+  $('volEq').innerHTML=`Monthly query volume = ${fmtN(qpd)} per day × ${days} days = <b>${fmtN(vol)} queries</b>`;
+  const legacyIn=SRC.reduce((a,id)=>a+(P[id].on&&!P[id].fixed?P[id].sent:0),0);
+  const fixedIn=SRC.reduce((a,id)=>a+(P[id].on&&P[id].fixed?P[id].sent:0),0);
+  LAST={P,o,qpd,days,vol,legacyIn,fixedIn};
+  const rows=MODELS.map(m=>{const f=m.newTok?1.3:1,t=Math.round(legacyIn*f+fixedIn),p=price(m,t,o);return{m,f,t,p,month:p.total*vol}});
+  if(!rows.some(r=>r.m.id===selected))selected=(rows[1]||rows[0]).m.id;
+  const sel=rows.find(r=>r.m.id===selected),f=sel.f;
+
+  for(const id of SRC){
+    const r=P[id];
+    $('card-'+id).classList.toggle('off',!r.on);
+    $('tok-'+id).textContent=r.on?fmtN(r.fixed?r.sent:r.sent*f)+' tokens':'not included';
+  }
+  const faqInfo=(r,unit)=>!r.n?'Nothing to retrieve yet.':r.all?`<b>${fmtN(r.n)}</b> ${unit} found; all of them are sent: <b>${fmtN(r.sent*f)}</b> tokens.`:
+    `<b>${fmtN(r.n)}</b> ${unit} found, averaging <b>${fmtN(r.avg*f)}</b> tokens. Top ${r.k} sends about <b>${fmtN(r.sent*f)}</b> tokens (from <b>${fmtN(r.lo*f)}</b> if the ${r.k} shortest match to <b>${fmtN(r.hi*f)}</b> if the ${r.k} longest do). Sending all would be <b>${fmtN(r.total*f)}</b>.`;
+  // ---- RAG embedding (one-time) ----
+  const EMB={};
+  for(const id of ['faq','tix','docs']){
+    const n=Math.max(0,Math.round(+$('n-'+id).value||0)),w=Math.max(0,+$('w-'+id).value||0),ratio=Math.max(0,+$('r-'+id).value||0);
+    EMB[id]={n,w,ratio,words:n*w,tokens:n*w*ratio,on:P[id].on};
+    $(id+'Eq').innerHTML=`Total words = ${fmtN(n)} × ${fmtN(w)} = <b>${fmtN(n*w)}</b><br>Total tokens = ${fmtN(n*w)} × ${ratio} = <b>${fmtN(n*w*ratio)}</b>`;
+  }
+  {const u=$('unit').value,r=EMB.docs.ratio,cs=Math.max(1,+$('cs').value||1),ov=Math.min(Math.max(0,+$('ov').value||0),cs-1);
+   const tt=u==='words'?r:u==='tokens'?1:null,per=EMB.docs.w*r;
+   if(tt&&per){const csT=cs*tt,ovT=ov*tt,cpp=per<=csT?1:Math.ceil((per-ovT)/(csT-ovT)),withOv=EMB.docs.n*(per+(cpp-1)*ovT);
+     EMB.docs.chunks=EMB.docs.n*cpp;EMB.docs.withOv=withOv;
+     $('docsChunkEmb').innerHTML=`With ${fmtN(csT)}-token chunks and ${fmtN(ovT)} overlap: <b>${fmtN(cpp)}</b> chunks per PDF, <b>${fmtN(EMB.docs.chunks)}</b> chunks to embed, about <b>${fmtN(withOv)}</b> tokens including the repeated overlap.`}
+   else $('docsChunkEmb').textContent='Set the chunk size in tokens or words to see how many chunks will be embedded.';}
+  const embIds=['faq','tix','docs'],embTot=embIds.reduce((a,id)=>a+(EMB[id].on?EMB[id].tokens:0),0);
+  $('embList').innerHTML=embIds.map(id=>`<li><span>${{faq:'FAQ',tix:'DB tickets',docs:'PDFs'}[id]}${EMB[id].on?'':' (not included)'}</span><em>${fmtN(EMB[id].words)} words</em><b>${fmtN(EMB[id].on?EMB[id].tokens:0)} tokens</b></li>`).join('')+
+    `<li><span><b>Total RAG embedding tokens</b></span><em>${fmtN(embIds.reduce((a,id)=>a+(EMB[id].on?EMB[id].words:0),0))} words</em><b>${fmtN(embTot)} tokens</b></li>`;
+  const ep=$('embPrice').value===''?null:Math.max(0,+$('embPrice').value),free=$('embFree').checked;
+  const emods=PRICING.embedding_models.map(m=>({name:m.name,price:+m.price,free:free?(+m.free_tokens||0):0})).concat(ep===null?[]:[{name:'Your embedding model',price:ep,free:0,custom:true}]);
+  emods.forEach(m=>{m.billable=Math.max(0,embTot-m.free);m.cost=m.billable/1e6*m.price});
+  $('embTbl').innerHTML=`<thead><tr><th>Embedding model</th><th>Price ($) per 1M tokens</th><th>Total embedding tokens</th>${free?'<th>Free tokens</th>':''}<th>Total cost of RAG embedding ($)</th></tr></thead><tbody>`+
+    emods.map(m=>`<tr><td>${esc(m.name)}</td><td>$${m.price.toFixed(2)}</td><td>${fmtN(embTot)}</td>${free?`<td>${fmtN(Math.min(m.free,embTot))}</td>`:''}<td><b>${fmt$(m.cost)}</b></td></tr>`).join('')+'</tbody>';
+  const cs3=emods.filter(m=>!m.custom).map(m=>m.cost);
+  $('embNote').innerHTML=`One-time RAG embedding: <b>${fmtN(embTot)}</b> tokens, about <b>${fmt$(Math.min(...cs3))}–${fmt$(Math.max(...cs3))}</b> with Voyage 4 models. Not included in the monthly cost above.`;
+  // ---- user query embedding (monthly) ----
+  const qAuto=Math.round(P.user.sent), qTok=$('qTok').value===''?qAuto:Math.max(0,+$('qTok').value);
+  $('qTokHint').textContent=$('qTok').value===''?`Using the user prompt above: about ${fmtN(qAuto)} tokens. Type a number to override.`:`Your own figure. Clear it to use the user prompt (${fmtN(qAuto)} tokens).`;
+  const qMonthTok=qTok*vol;
+  $('qEq').innerHTML=`Total queries per month = ${fmtN(qpd)} × ${days} = <b>${fmtN(vol)}</b><br>Total tokens per month = ${fmtN(qTok)} × ${fmtN(vol)} = <b>${fmtN(qMonthTok)}</b>`;
+  const qmods=emods.map(m=>({name:m.name,price:m.price,custom:m.custom,cost:qMonthTok*m.price/1e6}));
+  $('qTbl').innerHTML=`<thead><tr><th>Embedding model</th><th>Cost ($) per 1M tokens</th><th>Total tokens per month</th><th>Total cost of embedding user queries ($ per month)</th></tr></thead><tbody>`+
+    qmods.map(m=>`<tr><td>${esc(m.name)}</td><td>$${m.price.toFixed(2)}</td><td>${fmtN(qMonthTok)}</td><td><b>${fmt$(m.cost)}</b></td></tr>`).join('')+'</tbody>';
+  const qc3=qmods.filter(m=>!m.custom).map(m=>m.cost);
+  $('embNote').innerHTML+=` Embedding user queries: <b>${fmtN(qMonthTok)}</b> tokens a month, about <b>${fmt$(Math.min(...qc3))}–${fmt$(Math.max(...qc3))}</b> a month, also not included above.`;
+  const tmods=emods.map((m,k)=>({name:m.name,custom:m.custom,rag:m.cost,q:qmods[k].cost,total:m.cost+qmods[k].cost}));
+  $('eTotTbl').innerHTML=`<thead><tr><th>Embedding model</th><th>Total cost of RAG embedding ($, one-time)</th><th>Total cost of embedding user queries ($ per month)</th><th>Total cost of embedding ($, first month)</th></tr></thead><tbody>`+
+    tmods.map(m=>`<tr><td>${esc(m.name)}</td><td>${fmt$(m.rag)}</td><td>${fmt$(m.q)}</td><td><b>${fmt$(m.total)}</b></td></tr>`).join('')+'</tbody>';
+  const tc3=tmods.filter(m=>!m.custom).map(m=>m.total);
+  $('embNote').innerHTML+=` <b>Total cost of embedding: ${fmt$(Math.min(...tc3))}–${fmt$(Math.max(...tc3))}</b> in the first month.`;
+  EMBLAST={EMB,embTot,ep,free,emods,qTok,qMonthTok};
+  // ---- per-query info ----
+  for(const [id,one,many,textUnit] of [['faq','FAQ','FAQs','Q&amp;A entries'],['tix','ticket','tickets','tickets']]){
+    const T=P[id],tw=!!T.words;
+    document.querySelectorAll('.'+id+'Text').forEach(e=>e.hidden=tw);
+    if(tw)$('m-'+id).innerHTML=!T.n?`Enter the number of ${many} in the RAG embedding section.`:T.all?`All <b>${fmtN(T.n)}</b> ${many} are sent with every query: <b>${fmtN(T.total)}</b> tokens.`:
+        `Each ${one} is about <b>${fmtN(T.w)}</b> words × ${T.ratio} = <b>${fmtN(T.per)}</b> tokens. Top ${T.k} sends <b>${T.k} × ${fmtN(T.per)} = ${fmtN(T.sent)}</b> tokens per query. Word-based tokens are the same for every model.`;
+    else $('m-'+id).innerHTML=faqInfo(T,textUnit);
+  }
+  const D=P.docs;
+  document.querySelectorAll('.docFiles').forEach(e=>e.hidden=!!D.words);
+  if(D.words){
+    $('m-docs').innerHTML=!D.n?'Enter the number of PDFs and words per PDF in the RAG embedding section.':D.all?`All <b>${fmtN(D.pdfs)}</b> PDFs are sent with every query: <b>${fmtN(D.total)}</b> tokens.`:
+      `Each PDF is about <b>${fmtN(D.perPdf)}</b> tokens, split into chunks of up to <b>${fmtN(D.csT)}</b> tokens. Top ${D.k} sends <b>${D.k} × ${fmtN(D.per)} = ${fmtN(D.sent)}</b> tokens per query. Word-based tokens are the same for every model.`;
+  }else
+  $('m-docs').innerHTML=!docs.length?'No files yet. Add files or the sample document to include them.':D.all?`<b>${docs.length}</b> file${docs.length>1?'s':''}, <b>${fmtN(D.total*f)}</b> tokens, all sent with every query.`:
+    `<b>${docs.length}</b> file${docs.length>1?'s':''} split into <b>${fmtN(D.n)}</b> chunks of about <b>${fmtN(D.avg*f)}</b> tokens. Top ${D.k} sends about <b>${fmtN(D.sent*f)}</b> tokens per query, against <b>${fmtN(D.total*f)}</b> for the whole files.`+(D.k>=D.n?" Top K covers every chunk, so overlapping text is sent twice.":"");
+  $('docList').innerHTML=docs.map(d=>`<li><span>${esc(d.name)} <small>${fmtN(d.legacy*f)} tokens</small></span><button type="button" class="del" data-rm="${d.id}" aria-label="Remove ${esc(d.name)}">×</button></li>`).join('');
+
+  $('selName').textContent=sel.m.name+(sel.m.custom?' · your model':sel.m.newTok?' · newer tokenizer':' · older tokenizer');
+  $('bigCost').textContent=fmt$(sel.month);
+  $('tIn').textContent=fmtN(sel.t);
+  $('tOut').textContent=fmtN(o);
+  $('tQ').textContent=fmt$(sel.p.total);
+  $('tVol').textContent=fmtN(vol);
+
+  const tokOf=id=>P[id].fixed?P[id].sent:P[id].sent*f, tot=(legacyIn*f+fixedIn)||1, rate=sel.p.rate.inp;
+  $('stack').innerHTML=SRC.filter(id=>P[id].on&&P[id].sent>0).map(id=>`<i class="s-${id}" style="width:${(tokOf(id)/tot*100).toFixed(2)}%"></i>`).join('');
+  $('legend').innerHTML=SRC.filter(id=>P[id].on).map(id=>{const t=P[id].fixed?P[id].sent:P[id].sent*f;
+    return`<li><i class="sw s-${id}"></i><span>${NAMES[id]}</span><em>${fmtN(t)} tok</em><b>${fmt$(t*rate/1e6)}</b></li>`}).join('')+
+    `<li><i class="sw" style="border:1.5px solid var(--ink)"></i><span>Output</span><em>${fmtN(o)} tok</em><b>${fmt$(o*sel.p.rate.out/1e6)}</b></li>`;
+
+  const max=Math.max(...rows.map(r=>r.month))||1;
+  $('ladder').innerHTML=rows.map(r=>`<div class="m${r.m.id===selected?' sel':''}" data-id="${r.m.id}" role="button" tabindex="0" aria-pressed="${r.m.id===selected}">
+    <div class="name">${esc(r.m.name.replace('Claude ',''))}<small>${fmt$(r.p.total)} / query</small></div>
+    <div class="bar"><i style="width:${(r.month/max*100).toFixed(1)}%"></i></div>
+    <div class="cost">${fmt$(r.month)}</div></div>`).join('');
+
+  HEAD=['Model Name','Input Cost ($) per 1M token','Output Cost ($) per 1M token','Total input tokens per query','Total output tokens per query','Cost per input query ($)','Cost per output query ($)','Total cost per query ($)','Monthly query volume','Total cost per month ($)'];
+  TROWS=rows.map(r=>[r.m.name,r.p.rate.inp,r.p.rate.out,r.t,o,r.p.inC,r.p.outC,r.p.total,vol,r.month]);
+  $('tbl').innerHTML=`<thead><tr>${HEAD.map(h=>`<th>${h}</th>`).join('')}<th><span class="sr">Remove</span></th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${esc(r.m.name)}${r.p.longTier?' <small>(&gt;100K rate)</small>':''}</td><td>$${(+r.p.rate.inp).toFixed(2)}</td><td>$${(+r.p.rate.out).toFixed(2)}</td><td>${fmtN(r.t)}</td><td>${fmtN(o)}</td><td>${fmt$(r.p.inC)}</td><td>${fmt$(r.p.outC)}</td><td>${fmt$(r.p.total)}</td><td>${fmtN(vol)}</td><td><b>${fmt$(r.month)}</b></td><td>${r.m.custom?`<button type="button" class="del" data-del="${r.m.id}" aria-label="Remove ${esc(r.m.name)}">×</button>`:''}</td></tr>`).join('')+'</tbody>';
+  save();
+}
+
+/* ---------- persistence ---------- */
+const FIELDS=['qTok','embPrice','docMode','n-docs','w-docs','r-docs','faqMode','n-faq','w-faq','r-faq','tixMode','n-tix','w-tix','r-tix','t-sys','t-user','t-faq','t-tix','k-faq','k-tix','k-docs','cs','unit','ov','out','qpd','days','cache'];
+const CHECKS=['embFree','on-sys','on-user','on-faq','on-tix','on-docs','all-faq','all-tix','all-docs','batch','us'];
+function save(){try{const s={sel:selected};FIELDS.forEach(id=>s[id]=$(id).value);CHECKS.forEach(id=>s[id]=$(id).checked);localStorage.setItem('ctc2',JSON.stringify(s))}catch(e){}}
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem('ctc2')||'null')}catch(e){}
+  if(!s){$('t-sys').value=SAMPLE.sys;$('t-user').value=SAMPLE.user;$('t-faq').value=SAMPLE.faq;$('t-tix').value=SAMPLE.tix;addDoc('Member policy (sample).txt',SAMPLE.doc);return}
+  FIELDS.forEach(id=>{if(typeof s[id]==='string')$(id).value=s[id]});CHECKS.forEach(id=>{if(typeof s[id]==='boolean')$(id).checked=s[id]});
+  if(s.sel)selected=s.sel;
+}
+
+/* ---------- file reading ---------- */
+const LIBS={
+  pdf:['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'],
+  xlsx:['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'],
+  docx:['https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'],
+  exceljs:['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js']
+};
+const loaded={};
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load the file reader. Check your connection and try again.'));document.head.appendChild(s)});
+function lib(k){
+  if(!loaded[k])loaded[k]=LIBS[k].reduce((p,src)=>p.then(()=>loadScript(src)),Promise.resolve()).then(()=>{if(k==='pdf')window.pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdf[1]}).catch(e=>{delete loaded[k];throw e});
+  return loaded[k];
+}
+const ext=f=>(f.name.split('.').pop()||'').toLowerCase();
+async function pdfText(f,st){
+  await lib('pdf');
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,parts=[];
+  for(let i=1;i<=doc.numPages;i++){
+    st.textContent=`${f.name}: reading page ${i} of ${doc.numPages}…`;
+    const tc=await (await doc.getPage(i)).getTextContent();let line='',out='';
+    for(const it of tc.items){line+=it.str;if(it.hasEOL){out+=line+'\n';line=''}else if(it.str&&!/\s$/.test(it.str))line+=' '}
+    parts.push((out+line).replace(/[ \t]+\n/g,'\n').trim());
+  }
+  return parts.join('\n\n');
+}
+async function workbook(f){await lib('xlsx');return ext(f)==='csv'?XLSX.read(await f.text(),{type:'string'}):XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'})}
+async function extractText(f,st){
+  const e=ext(f);
+  if(e==='pdf')return pdfText(f,st);
+  if(e==='docx'){await lib('docx');return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+  if(e==='doc')throw new Error('old .doc files can’t be read here; save it as .docx or PDF');
+  if(['xlsx','xls','xlsm','ods'].includes(e)){const wb=await workbook(f);return wb.SheetNames.map(n=>`Sheet: ${n}\n`+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n\n')}
+  return f.text();
+}
+async function extractRows(f){
+  const wb=await workbook(f);
+  return wb.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:false}));
+}
+function addDoc(name,text){docs.push({id:'d'+Date.now()+Math.random().toString(36).slice(2,6),name,text,chars:text.length,legacy:legacyTokens(text)})}
+
+$('f-docs').addEventListener('change',async e=>{
+  const files=[...e.target.files],st=$('s-docs');e.target.value='';
+  for(const f of files){
+    try{st.textContent=`Reading ${f.name}…`;const t=await extractText(f,st);addDoc(f.name,t);
+      st.textContent=t.trim()?`Added ${f.name}.`:`${f.name} has no readable text (a scanned PDF?).`;render()}
+    catch(err){st.textContent=`Couldn't read ${f.name}: ${/password/i.test(err.message)?'it is password-protected':err.message}`}
+  }
+});
+$('sampleDoc').addEventListener('click',()=>{addDoc('Member policy (sample).txt',SAMPLE.doc);$('on-docs').checked=true;render()});
+$('docList').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;docs=docs.filter(d=>d.id!==b.dataset.rm);render()});
+$('f-faq').addEventListener('change',async e=>{
+  const f=e.target.files[0],st=$('s-faq');e.target.value='';if(!f)return;
+  try{st.textContent=`Reading ${f.name}…`;$('t-faq').value=await extractText(f,st);st.textContent=`Loaded ${f.name}.`;render()}
+  catch(err){st.textContent=`Couldn't read ${f.name}: ${err.message}`}
+});
+$('f-tix').addEventListener('change',async e=>{
+  const f=e.target.files[0],st=$('s-tix');e.target.value='';if(!f)return;
+  try{
+    st.textContent=`Reading ${f.name}…`;
+    if(['csv','xlsx','xls','xlsm','ods'].includes(ext(f))){
+      const rows=await extractRows(f);
+      $('t-tix').value=rows.map(r=>Object.entries(r).filter(([,v])=>String(v).trim()!=='').map(([k,v])=>`${k}: ${v}`).join('\n')).filter(Boolean).join('\n\n');
+      st.textContent=`Loaded ${fmtN(rows.length)} rows from ${f.name}.`;
+    }else{$('t-tix').value=await extractText(f,st);st.textContent=`Loaded ${f.name}.`}
+    render();
+  }catch(err){st.textContent=`Couldn't read ${f.name}: ${err.message}`}
+});
+
+/* ---------- other events ---------- */
+document.querySelectorAll('input,textarea,select').forEach(el=>{if(el.type!=='file'&&!el.closest('#addForm'))el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',render)});
+const UNIT_DEF={chars:[500,100],tokens:[512,50],words:[400,40]};
+$('unit').addEventListener('change',()=>{const d=UNIT_DEF[$('unit').value];$('cs').value=d[0];$('ov').value=d[1];render()});
+function syncUnit(){
+  const w=$('docMode').value==='words',u=$('unit');
+  u.querySelector('[value=chars]').hidden=w;u.querySelector('[value=words]').hidden=!w;
+  const bad=(w&&u.value==='chars')||(!w&&u.value==='words');
+  if(bad){u.value=w?'tokens':'chars';const d=UNIT_DEF[u.value];$('cs').value=d[0];$('ov').value=d[1]}
+}
+$('docMode').addEventListener('change',()=>{syncUnit();render()});
+$('ladder').addEventListener('click',e=>{const r=e.target.closest('.m');if(r){selected=r.dataset.id;render()}});
+$('ladder').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('m')){e.preventDefault();selected=e.target.dataset.id;render();const n=document.querySelector(`.m[data-id="${selected}"]`);if(n)n.focus()}});
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('nmName').value.trim(),inp=+$('nmIn').value,out=+$('nmOut').value;
+  if(!name||!(inp>=0)||!(out>=0))return;
+  MODELS.push({id:'c'+Date.now(),name,inp,out,hit:inp*0.1,newTok:false,custom:true});
+  saveCustom();$('nmName').value='';$('nmIn').value='';$('nmOut').value='';
+  $('tblMsg').textContent=name+' added.';render();$('nmName').focus();
+});
+$('tbl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  const i=MODELS.findIndex(m=>m.id===b.dataset.del);if(i<0)return;
+  const nm=MODELS[i].name;MODELS.splice(i,1);saveCustom();$('tblMsg').textContent=nm+' removed.';render()});
+$('copyTbl').addEventListener('click',async()=>{
+  const tsv=[HEAD,...TROWS.map(r=>r.map((v,i)=>[5,6,7].includes(i)?(+v).toFixed(6):i===9?(+v).toFixed(2):v))].map(r=>r.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(tsv);$('tblMsg').textContent='Table copied. Paste it into Excel or Google Sheets.'}
+  catch(e){$('tblMsg').textContent='Copying was blocked by the browser. Select the table and copy it instead.'}
+});
+/* ---------- spreadsheet export with live formulas ---------- */
+async function buildXlsx(){
+  await lib('exceljs');
+  const {P,o,qpd,days,legacyIn,fixedIn}=LAST, vol=qpd*days;
+  const wb=new ExcelJS.Workbook();wb.creator='QueryCost Planner';wb.created=new Date();
+  wb.calcProperties.fullCalcOnLoad=true;
+  const Y={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFE600'}},G={type:'pattern',pattern:'solid',fgColor:{argb:'FFEFEFEC'}},K={type:'pattern',pattern:'solid',fgColor:{argb:'FF111111'}};
+  const DISC=`Pricing disclaimer: Claude API list prices in USD as of ${document.querySelector('.asofLong').textContent} (platform.claude.com/docs/en/about-claude/pricing). Prices can change; taxes, discounts and cloud-platform rates are not reflected. Token counts are estimates. Check current pricing before budgeting.`;
+  const head=(ws,row)=>{ws.getRow(row).eachCell(c=>{c.fill=K;c.font={bold:true,color:{argb:'FFFFFFFF'}};c.alignment={wrapText:true,vertical:'bottom'}});ws.getRow(row).height=46};
+  const title=(ws,t,span)=>{ws.getCell('A1').value=t;ws.getCell('A1').font={bold:true,size:16};
+    ws.mergeCells(`A2:${span}2`);const d=ws.getCell('A2');d.value=DISC;d.font={italic:true,size:10,color:{argb:'FF5B5B57'}};d.alignment={wrapText:true,vertical:'top'};ws.getRow(2).height=42};
+
+  /* Inputs */
+  const wi=wb.addWorksheet('Inputs',{views:[{state:'frozen',ySplit:4}]});
+  title(wi,'QueryCost Planner: inputs per query','F');
+  wi.addRow([]);
+  wi.getRow(4).values=['Source','Include (1 = yes, 0 = no)','Top K (blank = whole text)','Tokens per chunk, or tokens of the whole text','Base input tokens per query','How it was estimated','Scaled by tokenizer factor (1 = yes)'];
+  head(wi,4);
+  const cs=$('cs').value,ov=$('ov').value,un=$('unit').value==='chars'?'characters':'tokens';
+  SRC.forEach((id,i)=>{
+    const r=5+i,s=P[id],rag=id==='faq'||id==='tix'||id==='docs';
+    const useK=rag&&!s.all&&s.n>0, k=useK?s.k:null, inc=s.on?1:0;
+    let d=Math.round((useK?(s.words?s.per:s.avg):s.sent)*10)/10;
+    if(s.words){const b=id==='faq'?34:id==='docs'?43:25;d={formula:s.all?'B'+b:'B'+(b+1),result:s.all?s.total:s.per}}
+    const dv=typeof d==='object'?d.result:d;
+    const note=s.words?(id==='faq'?'FAQs × words per FAQ × tokens per word (see the FAQ block below)':id==='docs'?'PDFs × words per PDF × tokens per word, split into chunks (see the PDF block below)':'Tickets × words per ticket × tokens per word (see the ticket block below)'):id==='sys'||id==='user'?'Estimated from the pasted text':!s.n?'No content loaded':
+      id==='docs'?`${docs.length} file(s), ${s.n} chunks of ${cs} ${un} with ${ov} overlap`+(s.all?'; whole files sent':''):
+      `${s.n} ${id==='faq'?'Q&A entries':'tickets'}, one chunk each`+(s.all?'; all sent':'; average tokens per entry');
+    const row=wi.getRow(r);
+    row.values=[NAMES[id]==='Files'?'PDF, Excel, Word files':NAMES[id]+(rag?' (Top-K)':''),inc,k,d,
+      {formula:`B${r}*IF(C${r}="",D${r},C${r}*D${r})`,result:inc*(k?k*dv:dv)},note,s.fixed?0:1];
+    ['B','C'].forEach(c=>wi.getCell(c+r).fill=Y);if(!s.words)wi.getCell('D'+r).fill=Y;
+  });
+  wi.getCell('A10').value='Input tokens scaled by each model\'s tokenizer factor';wi.getCell('A10').font={bold:true};
+  wi.getCell('E10').value={formula:'SUMPRODUCT(E5:E9,G5:G9)',result:Math.round(legacyIn*10)/10};wi.getCell('E10').font={bold:true};wi.getCell('E10').fill=G;
+  wi.getCell('A11').value='Word-based input tokens (same for every model)';wi.getCell('A11').font={bold:true};
+  wi.getCell('E11').value={formula:'SUM(E5:E9)-E10',result:Math.round(fixedIn*10)/10};wi.getCell('E11').font={bold:true};wi.getCell('E11').fill=G;
+  const T=P.tix,EM=EMBLAST.EMB;
+  wi.getCell('A21').value='RAG embedding tokens: DB tickets (one-time)';wi.getCell('A21').font={bold:true};
+  [['A22','Number of tickets in the DB','B22',EM.tix.n],['A23','Average words per ticket','B23',EM.tix.w],['A24','Tokens per word','B24',EM.tix.ratio]].forEach(([a,l,b,v])=>{wi.getCell(a).value=l;wi.getCell(b).value=v;wi.getCell(b).fill=Y});
+  wi.getCell('A25').value='Total tokens across all tickets (= total words × tokens per word)';wi.getCell('B25').value={formula:'B22*B23*B24',result:EM.tix.tokens};
+  wi.getCell('A26').value='Tokens per ticket (= words per ticket × tokens per word)';wi.getCell('B26').value={formula:'B23*B24',result:EM.tix.w*EM.tix.ratio};
+  wi.getCell('A27').value='Total words (= number of tickets × words per ticket)';wi.getCell('B27').value={formula:'B22*B23',result:EM.tix.words};
+  ['B22','B23','B25','B26','B27'].forEach(a=>wi.getCell(a).numFmt='#,##0');
+  if(!T.words)wi.getCell('A28').value='Per query, the page sized tickets from pasted text. To size them from these inputs instead, put =B26 in D8.';
+  const Fq=P.faq;
+  wi.getCell('A30').value='RAG embedding tokens: FAQ (one-time)';wi.getCell('A30').font={bold:true};
+  [['A31','Number of FAQs','B31',EM.faq.n],['A32','Average words per FAQ (question + answer)','B32',EM.faq.w],['A33','Tokens per word','B33',EM.faq.ratio]].forEach(([a,l,b,v])=>{wi.getCell(a).value=l;wi.getCell(b).value=v;wi.getCell(b).fill=Y});
+  wi.getCell('A34').value='Total tokens across all FAQs (= total words × tokens per word)';wi.getCell('B34').value={formula:'B31*B32*B33',result:EM.faq.tokens};
+  wi.getCell('A35').value='Tokens per FAQ (= words per FAQ × tokens per word)';wi.getCell('B35').value={formula:'B32*B33',result:EM.faq.w*EM.faq.ratio};
+  wi.getCell('A36').value='Total words (= number of FAQs × words per FAQ)';wi.getCell('B36').value={formula:'B31*B32',result:EM.faq.words};
+  ['B31','B32','B34','B35','B36'].forEach(a=>wi.getCell(a).numFmt='#,##0');
+  const Dq=P.docs;
+  wi.getCell('A39').value='RAG embedding tokens: PDFs and chunking (one-time)';wi.getCell('A39').font={bold:true};
+  const uu=$('unit').value,ttk=uu==='words'?EM.docs.ratio:uu==='tokens'?1:null,csTk=ttk?Math.round(+$('cs').value*ttk*10)/10:512,ovTk=ttk?Math.round(+$('ov').value*ttk*10)/10:50;
+  [['A40','Number of PDFs','B40',EM.docs.n],['A41','Average words per PDF','B41',EM.docs.w],['A42','Tokens per word','B42',EM.docs.ratio],
+   ['A46','Chunk size (tokens)'+(uu==='words'?` (${cs} words × ${EM.docs.ratio})`:''),'B46',csTk],
+   ['A47','Chunk overlap (tokens)','B47',ovTk]].forEach(([a,l,b,v])=>{wi.getCell(a).value=l;wi.getCell(b).value=v;wi.getCell(b).fill=Y});
+  const pp=EM.docs.w*EM.docs.ratio,cppx=!pp?0:pp<=csTk?1:Math.ceil((pp-ovTk)/(csTk-ovTk)),dres=v=>v;
+  [['A43','Total tokens across all PDFs (= total words × tokens per word)','B43','B40*B41*B42',EM.docs.tokens],
+   ['A44','Tokens per chunk (= smaller of chunk size and tokens per PDF)','B44','MIN(B46,B48)',Math.min(csTk,pp)],
+   ['A45','Total words (= number of PDFs × words per PDF)','B45','B40*B41',EM.docs.words],
+   ['A48','Tokens per PDF (= words per PDF × tokens per word)','B48','B41*B42',pp],
+   ['A49','Chunks per PDF','B49','IF(B48<=B46,1,ROUNDUP((B48-B47)/(B46-B47),0))',cppx],
+   ['A50','Total chunks','B50','B40*B49',EM.docs.n*cppx]].forEach(([a,l,b,f,v])=>{wi.getCell(a).value=l;wi.getCell(b).value={formula:f,result:v}});
+  ['B40','B41','B43','B44','B45','B46','B47','B48','B49','B50'].forEach(a=>wi.getCell(a).numFmt='#,##0');
+  if(!Dq.words)wi.getCell('A51').value='Per query, the page read the actual files. To size them from these inputs instead, put =B44 in D9.';
+  wi.getCell('A53').value='RAG embedding total for the knowledge base (one-time; not part of the per-query cost)';wi.getCell('A53').font={bold:true};
+  const et=EMBLAST.embTot,epx=EMBLAST.ep;
+  [['A54','FAQ embedding tokens (× Include)','B54','B7*B34',EM.faq.on?EM.faq.tokens:0],['A55','DB ticket embedding tokens (× Include)','B55','B8*B25',EM.tix.on?EM.tix.tokens:0],
+   ['A56','PDF embedding tokens (× Include)','B56','B9*B43',EM.docs.on?EM.docs.tokens:0],['A57','Total RAG embedding tokens','B57','SUM(B54:B56)',et]
+  ].forEach(([a,l,b,f,v])=>{wi.getCell(a).value=l;wi.getCell(b).value={formula:f,result:v};wi.getCell(b).numFmt='#,##0'});
+  wi.getCell('A57').font={bold:true};wi.getCell('B57').font={bold:true};wi.getCell('B57').fill=G;
+  wi.getCell('A59').value='Total cost of RAG embedding = total embedding tokens ÷ 1,000,000 × price per 1M tokens';wi.getCell('A59').font={bold:true};
+  wi.getRow(60).values=['Embedding model','Price ($) per 1M tokens','Free tokens (Voyage free tier; set 0 to ignore)','Total cost of RAG embedding ($)'];head(wi,60);
+  const ems=EMBLAST.emods.filter(m=>!m.custom),freeOn=EMBLAST.free;
+  ems.concat([{name:'Your embedding model (enter a price)',price:EMBLAST.ep,free:0,custom:true}]).forEach((m,k)=>{
+    const r=61+k;
+    wi.getCell('A'+r).value=m.name;wi.getCell('B'+r).value=m.custom&&m.price===null?null:m.price;wi.getCell('B'+r).fill=Y;wi.getCell('B'+r).numFmt='$#,##0.00';
+    const fr=m.custom?0:(freeOn?m.free:0);
+    wi.getCell('C'+r).value=fr;wi.getCell('C'+r).fill=Y;wi.getCell('C'+r).numFmt='#,##0';
+    const res=m.price===null?'':Math.max(0,EMBLAST.embTot-fr)/1e6*m.price;
+    wi.getCell('D'+r).value={formula:`IF(B${r}="","",MAX(0,$B$57-C${r})/1000000*B${r})`,result:res};wi.getCell('D'+r).numFmt='$#,##0.00';wi.getCell('D'+r).font={bold:true};
+  });
+  wi.getCell('A65').value=`Voyage AI prices as of ${document.querySelector('.asofLong').textContent} (docs.voyageai.com/docs/pricing). Each Voyage account gets 200M free tokens on these models; free tokens are 0 above unless you ticked that option on the page.`;wi.getCell('A65').font={size:10,color:{argb:'FF5B5B57'}};
+  wi.getCell('A67').value='RAG embedding of user queries (recurring, per month)';wi.getCell('A67').font={bold:true};
+  wi.getCell('A68').value='Tokens per user query';wi.getCell('B68').value=EMBLAST.qTok;wi.getCell('B68').fill=Y;wi.getCell('B68').numFmt='#,##0';
+  wi.getCell('A69').value='Total queries per month (= queries per day × days, from B15)';wi.getCell('B69').value={formula:'B15',result:vol};wi.getCell('B69').numFmt='#,##0';
+  wi.getCell('A70').value='Total tokens per month (= tokens per query × queries per month)';wi.getCell('B70').value={formula:'B68*B69',result:EMBLAST.qMonthTok};wi.getCell('B70').numFmt='#,##0';wi.getCell('B70').font={bold:true};wi.getCell('B70').fill=G;
+  wi.getRow(72).values=['Embedding model','Cost ($) per 1M tokens','Total tokens per month','Total cost of embedding user queries ($ per month)'];head(wi,72);
+  for(let k=0;k<4;k++){const r=73+k,src=61+k;
+    wi.getCell('A'+r).value={formula:`A${src}`,result:wi.getCell('A'+src).value};
+    const pr=wi.getCell('B'+src).value;
+    wi.getCell('B'+r).value={formula:`IF(B${src}="","",B${src})`,result:pr===null?'':pr};wi.getCell('B'+r).numFmt='$#,##0.00';
+    wi.getCell('C'+r).value={formula:'$B$70',result:EMBLAST.qMonthTok};wi.getCell('C'+r).numFmt='#,##0';
+    wi.getCell('D'+r).value={formula:`IF(B${r}="","",C${r}*B${r}/1000000)`,result:pr===null?'':EMBLAST.qMonthTok*pr/1e6};wi.getCell('D'+r).numFmt='$#,##0.00';wi.getCell('D'+r).font={bold:true};}
+  wi.getCell('A77').value='Total cost of embedding user queries = total tokens per month × cost per 1M tokens ÷ 1,000,000. Prices come from the embedding table above (B61:B64).';wi.getCell('A77').font={size:10,color:{argb:'FF5B5B57'}};
+  wi.getCell('A79').value='Total cost of embedding = total cost of RAG embedding + total cost of embedding user queries';wi.getCell('A79').font={bold:true};
+  wi.getRow(80).values=['Embedding model','Total cost of RAG embedding ($, one-time)','Total cost of embedding user queries ($ per month)','Total cost of embedding ($, first month)'];head(wi,80);
+  for(let k=0;k<4;k++){const r=81+k,a=61+k,b=73+k;
+    const rv=wi.getCell('D'+a).value.result,qv=wi.getCell('D'+b).value.result;
+    wi.getCell('A'+r).value={formula:`A${a}`,result:wi.getCell('A'+a).value};
+    wi.getCell('B'+r).value={formula:`D${a}`,result:rv};wi.getCell('C'+r).value={formula:`D${b}`,result:qv};
+    wi.getCell('D'+r).value={formula:`IF(OR(B${r}="",C${r}=""),"",B${r}+C${r})`,result:rv===''||qv===''?'':rv+qv};
+    ['B','C','D'].forEach(c=>wi.getCell(c+r).numFmt='$#,##0.00');wi.getCell('D'+r).font={bold:true};}
+  wi.getCell('A85').value='RAG embedding is one-time, so the total is the first month; later months cost the user query embedding only (column C), unless content is re-embedded.';wi.getCell('A85').font={size:10,color:{argb:'FF5B5B57'}};
+  if(!Fq.words)wi.getCell('A37').value='Per query, the page sized FAQs from pasted text. To size them from these inputs instead, put =B35 in D7.';
+  const vrows=[['Output tokens per query',o],['Queries per day',qpd],['Days in a month',days]];
+  vrows.forEach((v,i)=>{const r=12+i;wi.getCell('A'+r).value=v[0];wi.getCell('B'+r).value=v[1];wi.getCell('B'+r).fill=Y});
+  wi.getCell('A15').value='Monthly query volume';wi.getCell('A15').font={bold:true};
+  wi.getCell('B15').value={formula:'B13*B14',result:vol};wi.getCell('B15').font={bold:true};wi.getCell('B15').fill=G;
+  [['A17','Yellow cells are inputs: change them and every cost on the "Cost by model" sheet recalculates.'],
+   ['A18','Base input tokens per query = Include × (Top K × tokens per chunk), or Include × tokens of the whole text when Top K is blank.'],
+   ['A19','Base tokens use the older Claude tokenizer estimate. Claude 4.7 and later models produce about 30% more tokens, so "Cost by model" multiplies by a tokenizer factor of 1.3 for them.']
+  ].forEach(([a,t])=>{wi.getCell(a).value=t;wi.getCell(a).font={size:10,color:{argb:'FF5B5B57'}}});
+  ['D','E'].forEach(c=>{for(let r=5;r<=11;r++)wi.getCell(c+r).numFmt='#,##0.0'});
+  ['B12','B13','B14','B15'].forEach(a=>wi.getCell(a).numFmt='#,##0');
+  wi.columns=[{width:46},{width:14},{width:16},{width:18},{width:16},{width:52},{width:14}];
+
+  /* Cost by model */
+  const wm=wb.addWorksheet('Cost by model',{views:[{state:'frozen',ySplit:4,xSplit:1}]});
+  title(wm,'QueryCost Planner: cost per query and per month','K');
+  wm.addRow([]);
+  wm.getRow(4).values=['Model Name','Input Cost ($) per 1M token','Output Cost ($) per 1M token','Tokenizer factor','Total input tokens per query','Total output tokens per query','Cost per input query ($)','Cost per output query ($)','Total cost per query ($)','Monthly query volume','Total cost per month ($)'];
+  head(wm,4);
+  MODELS.forEach((m,i)=>{
+    const r=5+i,f=m.newTok?1.3:1,e=Math.round(legacyIn*f+fixedIn),long=m.long&&e>m.long.th;
+    const bi=long?m.long.inp:m.inp,bo=long?m.long.out:m.out,g=bi*e/1e6,h=bo*o/1e6;
+    const row=wm.getRow(r);
+    row.values=[m.name+(m.custom?' (added)':''),
+      m.long?{formula:`IF(E${r}>${m.long.th},${m.long.inp},${m.inp})`,result:bi}:m.inp,
+      m.long?{formula:`IF(E${r}>${m.long.th},${m.long.out},${m.out})`,result:bo}:m.out,
+      f,
+      {formula:`ROUND(Inputs!$E$10*D${r}+Inputs!$E$11,0)`,result:e},
+      {formula:'Inputs!$B$12',result:o},
+      {formula:`B${r}*E${r}/1000000`,result:g},
+      {formula:`C${r}*F${r}/1000000`,result:h},
+      {formula:`G${r}+H${r}`,result:g+h},
+      {formula:'Inputs!$B$15',result:vol},
+      {formula:`I${r}*J${r}`,result:(g+h)*vol}];
+    if(!m.long){row.getCell(2).fill=Y;row.getCell(3).fill=Y}
+    row.getCell(4).fill=Y;row.getCell(11).font={bold:true};
+    [2,3].forEach(c=>row.getCell(c).numFmt='$#,##0.00');
+    [5,6,10].forEach(c=>row.getCell(c).numFmt='#,##0');
+    [7,8,9].forEach(c=>row.getCell(c).numFmt='$0.000000');
+    row.getCell(11).numFmt='$#,##0.00';
+  });
+  let r=6+MODELS.length;
+  const notes=['Formulas used in each row:',
+    'Total input tokens per query = ROUND(Inputs!E10 × tokenizer factor + Inputs!E11, 0); word-based ticket tokens (E11) are not scaled',
+    'Cost per input query ($) = input cost per 1M × total input tokens per query ÷ 1,000,000',
+    'Cost per output query ($) = output cost per 1M × total output tokens per query ÷ 1,000,000',
+    'Total cost per query ($) = cost per input query + cost per output query',
+    'Monthly query volume = queries per day × days in a month (Inputs!B15)',
+    'Total cost per month ($) = total cost per query × monthly query volume',
+    ...MODELS.filter(m=>m.long).map(m=>`${m.name} switches to $${m.long.inp} / $${m.long.out} per 1M when a query has more than ${m.long.th.toLocaleString('en-US')} input tokens.`),
+    'Standard prices only: prompt caching, Batch API (50% off) and US-only inference (×1.1) are not applied in this sheet.'+(+$('cache').value||$('batch').checked||$('us').checked?' The web page had some of these switched on, so its totals will differ.':'')];
+  notes.forEach((t,i)=>{const c=wm.getCell('A'+(r+i));c.value=t;c.font=i?{size:10,color:{argb:'FF5B5B57'}}:{bold:true}});
+  wm.columns=[{width:24},{width:14},{width:14},{width:11},{width:14},{width:14},{width:15},{width:15},{width:15},{width:14},{width:17}];
+  wb.views=[{activeTab:1}];
+  return wb.xlsx.writeBuffer();
+}
+const getDownloads=async()=>{try{return window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads'):null}catch(e){return null}};
+document.querySelectorAll('[data-dl]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const msgs=document.querySelectorAll('.dlmsg'),say=t=>msgs.forEach(m=>m.textContent=t);
+  say('Building the spreadsheet…');btn.disabled=true;
+  try{
+    const buf=await buildXlsx();
+    const dl=await getDownloads();
+    if(!dl){say('Downloads aren’t available in this view. Open the page on claude.ai to download it.');return}
+    await dl.save({filename:`QueryCost-Planner-${new Date().toISOString().slice(0,10)}.xlsx`,data:buf});
+    say('Spreadsheet downloaded.');
+  }catch(e){say(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download prompt is already open.':'Couldn’t create the spreadsheet: '+((e&&e.message)||'unknown error'))}
+  finally{btn.disabled=false}
+}));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('curl').innerText);$('copied').textContent='Copied'}catch(e){$('copied').textContent='Select the text below to copy'}});
+
+/* ---------- pricing refresh ---------- */
+async function fetchPricing(){
+  const r=await fetch('pricing.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('the pricing file could not be loaded ('+r.status+')');
+  const p=await r.json();
+  if(!validPricing(p))throw new Error('the pricing file is incomplete');
+  return p;
+}
+const longDate=iso=>new Date(iso+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+$('refresh').addEventListener('click',async()=>{
+  const b=$('refresh'),msg=$('refreshMsg'),prev=PRICING.as_of,prevSig=JSON.stringify(PRICING.models);
+  b.disabled=true;b.textContent='Checking…';
+  try{
+    const p=await fetchPricing();applyPricing(p);render();
+    const when=p.checked_at?new Date(p.checked_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):longDate(p.as_of);
+    const names=p.models.map(m=>m.name.replace('Claude ','')).join(', ');
+    msg.textContent=(p.as_of!==prev||JSON.stringify(p.models)!==prevSig?`Prices updated to ${longDate(p.as_of)}. `:`Already up to date. `)+
+      `Latest check of Anthropic's pricing page: ${when}. Models: ${names}.`;
+  }catch(e){msg.textContent=`Couldn't refresh prices: ${e.message}. Showing prices as of ${longDate(PRICING.as_of)}.`}
+  finally{b.disabled=false;b.textContent='Refresh prices'}
+});
+applyPricing(FALLBACK);
+load();
+syncUnit();
+render();
+fetchPricing().then(p=>{applyPricing(p);render()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
