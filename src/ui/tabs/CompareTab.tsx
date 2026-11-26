@@ -157,7 +157,7 @@ export function CompareTab() {
             <span className="font-semibold" style={{ color: 'rgb(var(--accent))' }}>
               💡 Recommended:
             </span>{' '}
-            {recommendation}
+            <RichRecommendation parts={recommendation} />
           </div>
         )}
       </Card>
@@ -551,34 +551,58 @@ function setupName(rows: ComparisonRow[], id?: string) {
   return rows.find((r) => r.setup.id === id)?.setup.name ?? '—';
 }
 
-function pickRecommendation(rows: ComparisonRow[], budget?: number): string | null {
+type RecoPart = { kind: 'text'; text: string } | { kind: 'bold'; text: string };
+
+function pickRecommendation(rows: ComparisonRow[], budget?: number): RecoPart[] | null {
   if (rows.length < 2) return null;
   const inBudget = budget ? rows.filter((r) => r.chatbotCost <= budget) : rows;
   if (inBudget.length === 0) {
-    return 'None of your setups fit the budget cap. Raise the cap or pick a cheaper LLM/embedding combo.';
+    return [
+      { kind: 'text', text: 'None of your setups fit the budget cap. Raise the cap or pick a cheaper LLM/embedding combo.' },
+    ];
   }
-  // Rank by savings, break ties with lower cost
   const ranked = [...inBudget].sort((a, b) => b.savings - a.savings || a.chatbotCost - b.chatbotCost);
   const winner = ranked[0];
   const runnerUp = ranked[1];
   const cheapest = [...rows].sort((a, b) => a.chatbotCost - b.chatbotCost)[0];
 
   if (winner.savings < 0) {
-    return `All setups cost more than human agents at this volume. Consider raising volume or picking cheaper models.`;
+    return [
+      { kind: 'text', text: 'All setups cost more than human agents at this volume. Consider raising volume or picking cheaper models.' },
+    ];
   }
 
-  const parts: string[] = [];
-  parts.push(`**${winner.setup.name}** — ${fmtMoney(winner.savings)}/mo savings (${fmtPct(winner.savingsPct)}).`);
+  const parts: RecoPart[] = [];
+  parts.push({ kind: 'bold', text: winner.setup.name });
+  parts.push({ kind: 'text', text: ` — ${fmtMoney(winner.savings)}/mo savings (${fmtPct(winner.savingsPct)}).` });
   if (runnerUp && runnerUp.setup.id !== winner.setup.id) {
     const delta = winner.savings - runnerUp.savings;
     if (delta < 5) {
-      parts.push(`Close call with **${runnerUp.setup.name}** — only ${fmtMoney(delta)}/mo apart.`);
+      parts.push({ kind: 'text', text: ' Close call with ' });
+      parts.push({ kind: 'bold', text: runnerUp.setup.name });
+      parts.push({ kind: 'text', text: ` — only ${fmtMoney(delta)}/mo apart.` });
     }
   }
   if (cheapest.setup.id !== winner.setup.id && cheapest.chatbotCost < winner.chatbotCost * 0.5) {
-    parts.push(`If budget trumps savings, pick **${cheapest.setup.name}** at ${fmtMoney(cheapest.chatbotCost)}/mo.`);
+    parts.push({ kind: 'text', text: ' If budget trumps savings, pick ' });
+    parts.push({ kind: 'bold', text: cheapest.setup.name });
+    parts.push({ kind: 'text', text: ` at ${fmtMoney(cheapest.chatbotCost)}/mo.` });
   }
-  return parts.join(' ');
+  return parts;
+}
+
+function RichRecommendation({ parts }: { parts: RecoPart[] }) {
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.kind === 'bold' ? (
+          <strong key={i}>{p.text}</strong>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </>
+  );
 }
 
 function SavedComparisons() {
