@@ -13,7 +13,7 @@ multi-agent systems in v2.x.
 ## What's in v1
 
 - **Five tabs:** Inference · Embeddings · Cost Savings · Compare · Learn.
-- **Pure-function engine** in `src/engine/` with **34 acceptance tests** that reproduce the reference Session 8 workbook exactly.
+- **Pure-function engine** in `src/engine/` with **34 acceptance tests** covering the full reference scenario.
 - **Excel export** uses ExcelJS plus a JSZip post-processor that injects `calculatedColumnFormula` into every table column, so adding a new row below any table (Models, Embeddings, Compare) auto-fills the formulas.
 - **Model management** — add, edit, delete, duplicate, hide, star, paste from spreadsheet, import/export JSON and CSV.
 - **Comparison setups** with per-setup overrides for discount, caching, batch, output tokens, and human escalation.
@@ -27,7 +27,7 @@ multi-agent systems in v2.x.
 - Chatbot default is the **median-priced model**.
 - Embedding default is `text-embedding-3-large` ($0.13 / 1M) to match the reference workbook.
 - Human agents: 600 queries/day, $400 salary + $100 admin = **$500/agent/month**.
-- Advanced options (caching, Batch, thinking tokens, Claude 4.7+ tokenizer) **off by default** so the class example reproduces exactly.
+- Advanced options (caching, Batch, thinking tokens, Claude 4.7+ tokenizer) **off by default** for a clean baseline.
 
 ## Roadmap — what's coming
 
@@ -116,7 +116,7 @@ src/
     embedding.ts     one-time RAG embedding + monthly user-query embedding
     savings.ts       human vs chatbot, incl. escalation + other costs + payback
     compare.ts       side-by-side setups with per-setup overrides
-    presets.ts       Class example, Claude + Voyage, Blank
+    presets.ts       Reference defaults, Claude + Voyage, Blank
     acceptance.test.ts     every row of Section 9 of the spec
   config/pricing.json      LLM + embedding models (edit here to update prices)
   export/excel.ts          ExcelJS workbook mirroring the reference workbook

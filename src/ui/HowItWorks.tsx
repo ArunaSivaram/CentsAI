@@ -23,7 +23,7 @@ function HowItWorksBody() {
       num: '1',
       title: 'Ingestion / indexing',
       body:
-        'Documents (PDFs, FAQs, support tickets) are split into chunks. Each chunk is turned into an embedding vector and stored in a vector DB.',
+        'Documents (PDFs, FAQs, database rows) are split into chunks. Each chunk is turned into an embedding vector and stored in a vector DB.',
       cost: 'Cost: embedding tokens (one-time)',
     },
     {

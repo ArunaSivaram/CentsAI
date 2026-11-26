@@ -5,7 +5,7 @@
     "https://docs.anthropic.com/en/docs/about-claude/pricing",
     "https://docs.voyageai.com/docs/pricing",
     "https://openai.com/api/pricing/",
-    "Reference class workbook figures for the GPT-6.x class-example family"
+    "GPT-6.x figures are illustrative reference values, chosen so numbers round cleanly"
   ],
   "llm_models": [
     {
@@ -61,35 +61,35 @@
     },
     {
       "id": "gpt-6-2-astra",
-      "name": "GPT-6.2 Astra (class example)",
+      "name": "GPT-6.2 Astra (reference)",
       "provider": "OpenAI",
       "input": 8,
       "output": 40,
-      "class_example": true
+      "reference": true
     },
     {
       "id": "gpt-6-2-sol",
-      "name": "GPT-6.2 Sol (class example)",
+      "name": "GPT-6.2 Sol (reference)",
       "provider": "OpenAI",
       "input": 2,
       "output": 10,
-      "class_example": true
+      "reference": true
     },
     {
       "id": "gpt-6-1-terra",
-      "name": "GPT-6.1 Terra (class example)",
+      "name": "GPT-6.1 Terra (reference)",
       "provider": "OpenAI",
       "input": 1,
       "output": 5,
-      "class_example": true
+      "reference": true
     },
     {
       "id": "gpt-6-luna",
-      "name": "GPT-6 Luna (class example)",
+      "name": "GPT-6 Luna (reference)",
       "provider": "OpenAI",
       "input": 0.1,
       "output": 0.5,
-      "class_example": true
+      "reference": true
     }
   ],
   "embedding_models": [
@@ -183,7 +183,7 @@
       "name": "text-embedding-3-large",
       "provider": "OpenAI",
       "price": 0.13,
-      "note": "Class example"
+      "note": "Reference default"
     },
     {
       "id": "text-embedding-3-large-batch",

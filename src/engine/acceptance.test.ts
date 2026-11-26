@@ -17,7 +17,7 @@ const EMBED_MODELS = pricing.embedding_models as EmbeddingModel[];
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-describe('Inference — class example', () => {
+describe('Inference — reference defaults', () => {
   const result = calcInference(DEFAULT_INFERENCE_INPUTS, LLM_MODELS);
 
   it('total input tokens per query = 2,490', () => {
@@ -35,32 +35,32 @@ describe('Inference — class example', () => {
   const byName = (name: string) => result.perModel.find((m) => m.model.name === name)!;
 
   it('GPT-6.2 Astra: cost per input query = $0.01992', () => {
-    expect(round4(byName('GPT-6.2 Astra (class example)').costPerInputQuery)).toBe(0.0199);
-    expect(byName('GPT-6.2 Astra (class example)').costPerInputQuery).toBeCloseTo(0.01992, 5);
+    expect(round4(byName('GPT-6.2 Astra (reference)').costPerInputQuery)).toBe(0.0199);
+    expect(byName('GPT-6.2 Astra (reference)').costPerInputQuery).toBeCloseTo(0.01992, 5);
   });
 
   it('GPT-6.2 Astra: cost per output query = $0.012', () => {
-    expect(byName('GPT-6.2 Astra (class example)').costPerOutputQuery).toBeCloseTo(0.012, 5);
+    expect(byName('GPT-6.2 Astra (reference)').costPerOutputQuery).toBeCloseTo(0.012, 5);
   });
 
   it('GPT-6.2 Astra: total cost per query = $0.03192', () => {
-    expect(byName('GPT-6.2 Astra (class example)').costPerQuery).toBeCloseTo(0.03192, 5);
+    expect(byName('GPT-6.2 Astra (reference)').costPerQuery).toBeCloseTo(0.03192, 5);
   });
 
   it('GPT-6.2 Astra: total cost per month = $4,788.00', () => {
-    expect(round2(byName('GPT-6.2 Astra (class example)').costPerMonth)).toBe(4788);
+    expect(round2(byName('GPT-6.2 Astra (reference)').costPerMonth)).toBe(4788);
   });
 
   it('GPT-6.2 Sol: total cost per month = $1,197.00', () => {
-    expect(round2(byName('GPT-6.2 Sol (class example)').costPerMonth)).toBe(1197);
+    expect(round2(byName('GPT-6.2 Sol (reference)').costPerMonth)).toBe(1197);
   });
 
   it('GPT-6.1 Terra: total cost per month = $598.50', () => {
-    expect(round2(byName('GPT-6.1 Terra (class example)').costPerMonth)).toBe(598.5);
+    expect(round2(byName('GPT-6.1 Terra (reference)').costPerMonth)).toBe(598.5);
   });
 
   it('GPT-6 Luna: total cost per month = $59.85', () => {
-    expect(round2(byName('GPT-6 Luna (class example)').costPerMonth)).toBe(59.85);
+    expect(round2(byName('GPT-6 Luna (reference)').costPerMonth)).toBe(59.85);
   });
 
   it('Claude Opus 5.5 per month = $2,394.00 (median Claude)', () => {
@@ -76,7 +76,7 @@ describe('Inference — class example', () => {
   });
 });
 
-describe('Embedding — class example', () => {
+describe('Embedding — reference defaults', () => {
   const result = calcEmbedding(DEFAULT_EMBEDDING_INPUTS, EMBED_MODELS);
 
   it('ticket embedding tokens = 5,200,000', () => {
@@ -117,7 +117,7 @@ describe('Embedding — class example', () => {
   });
 });
 
-describe('Cost Savings — class example (GPT-6.2 Sol + text-embedding-3-large)', () => {
+describe('Cost Savings — reference defaults (GPT-6.2 Sol + text-embedding-3-large)', () => {
   const inference = calcInference(DEFAULT_INFERENCE_INPUTS, LLM_MODELS);
   const embedding = calcEmbedding(DEFAULT_EMBEDDING_INPUTS, EMBED_MODELS);
   const savings = calcSavings(
@@ -170,11 +170,11 @@ describe('Claude + Voyage preset (Opus 5.5 + voyage-4)', () => {
   });
 });
 
-describe('Compare — "Class example vs Claude" scenarios', () => {
+describe('Compare — "Reference vs Claude" scenarios', () => {
   const setups: ComparisonSetup[] = [
     {
-      id: 'setup-class',
-      name: 'Class example',
+      id: 'setup-reference',
+      name: 'Reference defaults',
       llmModelId: 'gpt-6-2-sol',
       embeddingModelId: 'text-embedding-3-large',
       discountPct: 0,
@@ -215,12 +215,12 @@ describe('Compare — "Class example vs Claude" scenarios', () => {
     savings: DEFAULT_SAVINGS_INPUTS,
     llmModels: LLM_MODELS,
     embeddingModels: EMBED_MODELS,
-    baselineId: 'setup-class',
+    baselineId: 'setup-reference',
   });
   const rowOf = (id: string) => result.rows.find((r) => r.setup.id === id)!;
 
-  it('Class example (Sol + text-embedding-3-large): chatbot $1,198.11, savings $2,968.56, difference $0', () => {
-    const r = rowOf('setup-class');
+  it('Reference defaults (Sol + text-embedding-3-large): chatbot $1,198.11, savings $2,968.56, difference $0', () => {
+    const r = rowOf('setup-reference');
     expect(round2(r.chatbotCost)).toBe(1198.11);
     expect(round2(r.savings)).toBe(2968.56);
     expect(round2(r.differenceVsBaseline)).toBe(0);

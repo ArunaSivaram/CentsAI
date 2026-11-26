@@ -38,7 +38,7 @@ const COMPONENT_LABELS: Record<ComponentKey, string> = {
   systemPrompt: 'System prompt',
   pdfs: 'PDFs (RAG)',
   faqs: 'FAQs (RAG)',
-  tickets: 'Tickets (RAG)',
+  tickets: 'Database Input (RAG)',
 };
 
 export function computeComponentTokens(inputs: InferenceInputs): ComponentTotal[] {

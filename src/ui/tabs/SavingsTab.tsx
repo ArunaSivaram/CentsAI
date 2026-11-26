@@ -198,7 +198,7 @@ export function SavingsTab({
 
       <Card
         title="Optional realism inputs"
-        subtitle="Default 0 so the class example reproduces exactly. Turn on when modelling production."
+        subtitle="Default 0 for a clean baseline. Turn on when modelling production reality."
         action={
           <button className="btn-ghost btn text-xs" onClick={() => setShowRealism(!showRealism)}>
             {showRealism ? 'Hide' : 'Show'}

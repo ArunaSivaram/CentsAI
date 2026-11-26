@@ -11,16 +11,16 @@ import {
   YAxis,
   Legend,
 } from 'recharts';
-import { fmtMoney, fmtPct, runComparison, type ComparisonSetup } from '../../engine';
+import { fmtMoney, fmtPct, runComparison, type ComparisonSetup, type ComparisonRow } from '../../engine';
 import { useStore } from '../../store';
 import { Badge, Card, useLocalToast } from '../primitives';
 
-const QUICK_STARTS: Array<{ id: string; label: string; make: (customStarred: string[]) => ComparisonSetup[] }> = [
+const QUICK_STARTS: Array<{ id: string; label: string; make: () => ComparisonSetup[] }> = [
   {
-    id: 'class-vs-claude',
-    label: 'Class example vs Claude',
+    id: 'reference-vs-claude',
+    label: 'Reference vs Claude',
     make: () => [
-      { id: 'q1-class', name: 'Class example', llmModelId: 'gpt-6-2-sol', embeddingModelId: 'text-embedding-3-large', discountPct: 0 },
+      { id: 'q1-ref', name: 'Reference defaults', llmModelId: 'gpt-6-2-sol', embeddingModelId: 'text-embedding-3-large', discountPct: 0 },
       { id: 'q1-sonnet', name: 'Sonnet 5.5', llmModelId: 'claude-sonnet-5-5', embeddingModelId: 'voyage-4', discountPct: 0 },
       { id: 'q1-opus', name: 'Opus 5.5', llmModelId: 'claude-opus-5-5', embeddingModelId: 'voyage-4', discountPct: 0 },
       { id: 'q1-haiku', name: 'Haiku 5.5', llmModelId: 'claude-haiku-5-5', embeddingModelId: 'voyage-4-lite', discountPct: 0 },
@@ -52,30 +52,15 @@ export function CompareTab() {
       embeddingModels: store.embeddingModels,
       baselineId: store.comparison.baselineId,
     }),
-    [
-      store.inference,
-      store.embedding,
-      store.savings,
-      store.llmModels,
-      store.embeddingModels,
-      store.comparison.baselineId,
-    ],
+    [store.inference, store.embedding, store.savings, store.llmModels, store.embeddingModels, store.comparison.baselineId],
   );
 
   const result = useMemo(() => runComparison(store.comparison.setups, context), [store.comparison.setups, context]);
 
   const budget = store.comparison.monthlyBudgetCap;
   const cheapestWithinBudget = budget
-    ? result.rows
-        .filter((r) => r.chatbotCost <= budget)
-        .sort((a, b) => a.chatbotCost - b.chatbotCost)[0]
+    ? result.rows.filter((r) => r.chatbotCost <= budget).sort((a, b) => a.chatbotCost - b.chatbotCost)[0]
     : undefined;
-
-  const chartData = result.rows.map((r) => ({
-    name: r.setup.name,
-    chatbot: r.chatbotCost,
-    savings: Math.max(0, r.savings),
-  }));
 
   const addSetup = () => {
     const id = `setup-${Date.now().toString(36)}`;
@@ -86,48 +71,42 @@ export function CompareTab() {
       embeddingModelId: store.embeddingModels[0]?.id ?? '',
       discountPct: 0,
     });
-    show('Setup added — edit the row');
+    show('Setup added — edit the card');
   };
 
-  const duplicate = (s: ComparisonSetup) => {
-    const id = `setup-${Date.now().toString(36)}`;
-    store.addComparisonSetup({ ...s, id, name: `${s.name} (copy)` });
-  };
+  const chartData = result.rows.map((r) => ({
+    name: r.setup.name,
+    chatbot: r.chatbotCost,
+    savings: Math.max(0, r.savings),
+  }));
 
-  const remove = (s: ComparisonSetup) => {
-    store.removeComparisonSetup(s.id);
-    show(`Removed “${s.name}”`, {
-      label: 'Undo',
-      run: () => store.addComparisonSetup(s),
-    });
-  };
-
-  // Monthly cost over 12 months: first month includes embedding first-month cost, 2-12 use ongoing
   const monthlyLine = useMemo(() => {
     const months = Array.from({ length: 12 }, (_, i) => `M${i + 1}`);
-    const data: any[] = months.map((m, idx) => {
+    return months.map((m, idx) => {
       const row: any = { month: m };
       result.rows.forEach((r) => {
-        if (idx === 0) row[r.setup.name] = r.inferenceMonthlyCost + r.embeddingCostFirstMonth;
-        else row[r.setup.name] = r.inferenceMonthlyCost + r.embeddingCostOngoing;
+        const value = idx === 0 ? r.inferenceMonthlyCost + r.embeddingCostFirstMonth : r.inferenceMonthlyCost + r.embeddingCostOngoing;
+        row[r.setup.name] = Math.round(value * 100) / 100;
       });
       return row;
     });
-    return data;
   }, [result.rows]);
+
+  const recommendation = useMemo(() => pickRecommendation(result.rows, budget), [result.rows, budget]);
 
   return (
     <div className="flex flex-col gap-5">
+      {/* Top strip: quick starts + add setup */}
       <Card
         title="Side-by-side comparison"
-        subtitle="Model one workload across multiple LLM + embedding setups. Add 2–6 setups and pick a baseline."
+        subtitle="Model one workload across several LLM + embedding setups. 2–6 cards side by side."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {QUICK_STARTS.map((qs) => (
               <button
                 key={qs.id}
                 className="btn text-xs"
-                onClick={() => store.setComparison(qs.make([]), qs.make([])[0].id)}
+                onClick={() => store.setComparison(qs.make(), qs.make()[0].id)}
               >
                 {qs.label}
               </button>
@@ -138,157 +117,73 @@ export function CompareTab() {
           </div>
         }
       >
-        <div className="mb-3 flex flex-wrap items-center gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
           <label className="flex items-center gap-2">
-            <span style={{ color: 'rgb(var(--mute))' }}>Budget cap (monthly, optional):</span>
+            <span style={{ color: 'rgb(var(--mute))' }}>Budget cap / month:</span>
             <input
               type="number"
               className="input num w-28"
+              placeholder="optional"
               value={budget ?? ''}
               onChange={(e) => store.setBudgetCap(e.target.value ? Number(e.target.value) : undefined)}
             />
           </label>
           {result.cheapestId && (
-            <Badge variant="accent">Lowest cost: {setupName(result, result.cheapestId)}</Badge>
+            <Badge variant="accent">
+              Lowest cost: {setupName(result.rows, result.cheapestId)}
+            </Badge>
           )}
           {result.highestSavingsId && (
-            <Badge variant="accent">Highest savings: {setupName(result, result.highestSavingsId)}</Badge>
+            <Badge variant="accent">
+              Highest savings: {setupName(result.rows, result.highestSavingsId)}
+            </Badge>
           )}
           {cheapestWithinBudget && (
-            <Badge variant="muted">Cheapest within budget: {cheapestWithinBudget.setup.name}</Badge>
+            <Badge variant="muted">
+              Cheapest within budget: {cheapestWithinBudget.setup.name}
+            </Badge>
           )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="table min-w-[900px]">
-            <thead>
-              <tr>
-                <th>Setup</th>
-                <th>LLM model</th>
-                <th>Embedding model</th>
-                <th className="num">Discount</th>
-                <th className="num">Rating</th>
-                <th className="num">Inference ($/mo)</th>
-                <th className="num">Embed (1st mo)</th>
-                <th className="num">Chatbot ($/mo)</th>
-                <th className="num">Human ($/mo)</th>
-                <th className="num">Savings ($/mo)</th>
-                <th className="num">Savings %</th>
-                <th className="num">Δ vs base</th>
-                <th>Baseline</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.rows.map((row) => {
-                const isBaseline = row.setup.id === store.comparison.baselineId;
-                const neg = row.differenceVsBaseline > 0; // more expensive than baseline
-                return (
-                  <tr
-                    key={row.setup.id}
-                    style={{ background: isBaseline ? 'rgb(var(--accent) / 0.06)' : undefined }}
-                  >
-                    <td className="font-medium">
-                      <input
-                        className="input"
-                        value={row.setup.name}
-                        onChange={(e) =>
-                          store.updateComparisonSetup(row.setup.id, { name: e.target.value })
-                        }
-                      />
-                      {row.warning && (
-                        <div className="mt-1">
-                          <Badge variant="warn">{row.warning}</Badge>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <ModelSelect
-                        kind="llm"
-                        value={row.setup.llmModelId}
-                        onChange={(v) => store.updateComparisonSetup(row.setup.id, { llmModelId: v })}
-                      />
-                    </td>
-                    <td>
-                      <ModelSelect
-                        kind="embedding"
-                        value={row.setup.embeddingModelId}
-                        onChange={(v) => store.updateComparisonSetup(row.setup.id, { embeddingModelId: v })}
-                      />
-                    </td>
-                    <td className="num">
-                      <input
-                        type="number"
-                        step={1}
-                        className="input num w-20"
-                        value={Math.round((row.setup.discountPct ?? 0) * 100)}
-                        onChange={(e) =>
-                          store.updateComparisonSetup(row.setup.id, {
-                            discountPct: Math.max(0, Math.min(100, Number(e.target.value))) / 100,
-                          })
-                        }
-                      />
-                      <span className="ml-1 text-xs" style={{ color: 'rgb(var(--mute))' }}>
-                        %
-                      </span>
-                    </td>
-                    <td className="num">
-                      <input
-                        type="number"
-                        min={1}
-                        max={5}
-                        className="input num w-16"
-                        value={row.setup.rating ?? ''}
-                        onChange={(e) =>
-                          store.updateComparisonSetup(row.setup.id, {
-                            rating: e.target.value ? Number(e.target.value) : undefined,
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="num">{fmtMoney(row.inferenceMonthlyCost)}</td>
-                    <td className="num">{fmtMoney(row.embeddingCostFirstMonth, 2)}</td>
-                    <td className="num font-semibold">{fmtMoney(row.chatbotCost)}</td>
-                    <td className="num">{fmtMoney(row.humanCost)}</td>
-                    <td
-                      className="num font-semibold"
-                      style={{ color: row.savings < 0 ? 'rgb(var(--danger))' : undefined }}
-                    >
-                      {fmtMoney(row.savings)}
-                    </td>
-                    <td className="num">{fmtPct(row.savingsPct)}</td>
-                    <td className="num" style={{ color: neg ? 'rgb(var(--danger))' : 'rgb(var(--accent))' }}>
-                      {fmtMoney(row.differenceVsBaseline)}
-                    </td>
-                    <td>
-                      <button
-                        className="btn-ghost btn text-xs"
-                        onClick={() => store.setBaseline(row.setup.id)}
-                      >
-                        {isBaseline ? '★ baseline' : 'set'}
-                      </button>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <button className="btn-ghost btn text-xs" onClick={() => duplicate(row.setup)}>
-                        Duplicate
-                      </button>
-                      <button className="btn-ghost btn text-xs" onClick={() => remove(row.setup)}>
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs" style={{ color: 'rgb(var(--mute))' }}>
-          The <em>rating</em> and <em>notes</em> fields are your own quality judgement — they're never used in the calculations.
-        </p>
+        {recommendation && (
+          <div
+            className="mt-4 rounded-lg px-4 py-3 text-sm"
+            style={{
+              background: 'rgb(var(--accent) / 0.08)',
+              border: '1px solid rgb(var(--accent) / 0.2)',
+              color: 'rgb(var(--ink))',
+            }}
+          >
+            <span className="font-semibold" style={{ color: 'rgb(var(--accent))' }}>
+              💡 Recommended:
+            </span>{' '}
+            {recommendation}
+          </div>
+        )}
       </Card>
 
+      {/* Setup cards — side-by-side responsive grid */}
+      <div
+        className="grid gap-4"
+        style={{
+          gridTemplateColumns: `repeat(auto-fit, minmax(300px, 1fr))`,
+        }}
+      >
+        {result.rows.map((row) => (
+          <SetupCard
+            key={row.setup.id}
+            row={row}
+            isBaseline={row.setup.id === store.comparison.baselineId}
+            isCheapest={row.setup.id === result.cheapestId}
+            isHighestSavings={row.setup.id === result.highestSavingsId}
+            inBudget={budget != null && row.chatbotCost <= budget}
+          />
+        ))}
+      </div>
+
+      {/* Charts */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Chatbot cost vs savings">
+        <Card title="Chatbot cost vs savings per setup">
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
@@ -338,6 +233,282 @@ export function CompareTab() {
 
 const PALETTE = ['#2a9869', '#7ba6c0', '#e3756a', '#a781d1', '#f0b840', '#4a7fb5'];
 
+function SetupCard({
+  row,
+  isBaseline,
+  isCheapest,
+  isHighestSavings,
+  inBudget,
+}: {
+  row: ComparisonRow;
+  isBaseline: boolean;
+  isCheapest: boolean;
+  isHighestSavings: boolean;
+  inBudget: boolean;
+}) {
+  const store = useStore();
+  const { show, toast } = useLocalToast();
+  const [overridesOpen, setOverridesOpen] = useState(false);
+
+  const duplicate = () => {
+    const id = `setup-${Date.now().toString(36)}`;
+    store.addComparisonSetup({ ...row.setup, id, name: `${row.setup.name} (copy)` });
+    show('Setup duplicated');
+  };
+
+  const remove = () => {
+    const snapshot = row.setup;
+    store.removeComparisonSetup(row.setup.id);
+    show(`Removed "${snapshot.name}"`, {
+      label: 'Undo',
+      run: () => store.addComparisonSetup(snapshot),
+    });
+  };
+
+  const negativeSavings = row.savings < 0;
+  const vsBaselineCheaper = row.differenceVsBaseline < -0.005;
+  const vsBaselinePricier = row.differenceVsBaseline > 0.005;
+
+  return (
+    <article
+      className="surface relative flex flex-col gap-3 p-4"
+      style={{
+        borderColor: isBaseline ? 'rgb(var(--accent))' : undefined,
+        borderWidth: isBaseline ? '2px' : '1px',
+      }}
+    >
+      {/* Badges row */}
+      <div className="flex flex-wrap items-center gap-1">
+        {isBaseline && <Badge variant="accent">★ baseline</Badge>}
+        {isCheapest && !isBaseline && <Badge variant="accent">lowest cost</Badge>}
+        {isHighestSavings && !isBaseline && <Badge variant="accent">highest savings</Badge>}
+        {inBudget && !isBaseline && !isCheapest && <Badge variant="muted">within budget</Badge>}
+        {negativeSavings && <Badge variant="danger">negative savings</Badge>}
+        {row.warning && <Badge variant="warn">{row.warning}</Badge>}
+      </div>
+
+      {/* Editable name */}
+      <input
+        className="input text-base font-semibold"
+        value={row.setup.name}
+        aria-label="Setup name"
+        onChange={(e) => store.updateComparisonSetup(row.setup.id, { name: e.target.value })}
+      />
+
+      {/* Model pickers */}
+      <div className="flex flex-col gap-2">
+        <label className="text-xs" style={{ color: 'rgb(var(--mute))' }}>
+          LLM model
+        </label>
+        <ModelSelect
+          kind="llm"
+          value={row.setup.llmModelId}
+          onChange={(v) => store.updateComparisonSetup(row.setup.id, { llmModelId: v })}
+        />
+        <label className="mt-1 text-xs" style={{ color: 'rgb(var(--mute))' }}>
+          Embedding model
+        </label>
+        <ModelSelect
+          kind="embedding"
+          value={row.setup.embeddingModelId}
+          onChange={(v) => store.updateComparisonSetup(row.setup.id, { embeddingModelId: v })}
+        />
+      </div>
+
+      {/* Key metrics block */}
+      <div className="grid grid-cols-2 gap-2">
+        <Metric label="Chatbot / mo" value={fmtMoney(row.chatbotCost)} big primary />
+        <Metric
+          label="Savings / mo"
+          value={fmtMoney(row.savings)}
+          big
+          color={negativeSavings ? 'danger' : 'accent'}
+        />
+        <Metric label="Savings %" value={fmtPct(row.savingsPct)} />
+        <Metric
+          label="Δ vs baseline"
+          value={isBaseline ? '—' : fmtMoney(row.differenceVsBaseline)}
+          color={isBaseline ? undefined : vsBaselineCheaper ? 'accent' : vsBaselinePricier ? 'danger' : undefined}
+        />
+      </div>
+
+      {/* Breakdown */}
+      <div className="rounded-lg p-2.5 text-xs" style={{ background: 'rgb(var(--surface-2))' }}>
+        <div className="mb-1 flex items-center justify-between">
+          <span style={{ color: 'rgb(var(--mute))' }}>Inference</span>
+          <span className="num">{fmtMoney(row.inferenceMonthlyCost)}</span>
+        </div>
+        <div className="mb-1 flex items-center justify-between">
+          <span style={{ color: 'rgb(var(--mute))' }}>Embedding (1st month)</span>
+          <span className="num">{fmtMoney(row.embeddingCostFirstMonth, 2)}</span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span style={{ color: 'rgb(var(--mute))' }}>Human alternative</span>
+          <span className="num">{fmtMoney(row.humanCost)}</span>
+        </div>
+      </div>
+
+      {/* Discount + rating */}
+      <div className="flex items-center gap-2 text-xs">
+        <label className="flex flex-1 items-center gap-1">
+          <span style={{ color: 'rgb(var(--mute))' }}>Discount</span>
+          <input
+            type="number"
+            step={1}
+            min={0}
+            max={100}
+            className="input num w-16"
+            value={Math.round((row.setup.discountPct ?? 0) * 100)}
+            onChange={(e) =>
+              store.updateComparisonSetup(row.setup.id, {
+                discountPct: Math.max(0, Math.min(100, Number(e.target.value))) / 100,
+              })
+            }
+          />
+          <span>%</span>
+        </label>
+        <label className="flex flex-1 items-center gap-1">
+          <span style={{ color: 'rgb(var(--mute))' }}>Rating</span>
+          <input
+            type="number"
+            min={1}
+            max={5}
+            className="input num w-14"
+            value={row.setup.rating ?? ''}
+            onChange={(e) =>
+              store.updateComparisonSetup(row.setup.id, {
+                rating: e.target.value ? Number(e.target.value) : undefined,
+              })
+            }
+          />
+        </label>
+      </div>
+
+      {/* Overrides (collapsed) */}
+      <div>
+        <button
+          type="button"
+          className="btn-ghost btn w-full justify-start text-xs"
+          onClick={() => setOverridesOpen(!overridesOpen)}
+        >
+          {overridesOpen ? '▾' : '▸'} Per-setup overrides
+        </button>
+        {overridesOpen && (
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+            <label className="flex flex-col gap-1">
+              <span style={{ color: 'rgb(var(--mute))' }}>Prompt caching %</span>
+              <input
+                type="number"
+                className="input num"
+                value={Math.round((row.setup.promptCachingPct ?? 0) * 100)}
+                onChange={(e) =>
+                  store.updateComparisonSetup(row.setup.id, {
+                    promptCachingPct: Math.max(0, Math.min(100, Number(e.target.value))) / 100,
+                  })
+                }
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span style={{ color: 'rgb(var(--mute))' }}>Output tokens</span>
+              <input
+                type="number"
+                className="input num"
+                value={row.setup.outputTokensOverride ?? ''}
+                placeholder="(default)"
+                onChange={(e) =>
+                  store.updateComparisonSetup(row.setup.id, {
+                    outputTokensOverride: e.target.value ? Number(e.target.value) : undefined,
+                  })
+                }
+              />
+            </label>
+            <label className="col-span-2 flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={!!row.setup.batchApi}
+                onChange={(e) => store.updateComparisonSetup(row.setup.id, { batchApi: e.target.checked })}
+              />
+              <span>Batch API (50% off, async)</span>
+            </label>
+            <label className="col-span-2 flex flex-col gap-1">
+              <span style={{ color: 'rgb(var(--mute))' }}>Notes</span>
+              <textarea
+                className="textarea text-xs"
+                rows={2}
+                placeholder="Your own quality judgment, risks, etc. (not used in calculations)"
+                value={row.setup.notes ?? ''}
+                onChange={(e) => store.updateComparisonSetup(row.setup.id, { notes: e.target.value })}
+              />
+            </label>
+          </div>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="mt-auto flex items-center gap-1 pt-2">
+        {!isBaseline ? (
+          <button
+            className="btn-ghost btn text-xs"
+            onClick={() => store.setBaseline(row.setup.id)}
+            aria-label="Set as baseline"
+          >
+            Set baseline
+          </button>
+        ) : (
+          <span className="text-xs" style={{ color: 'rgb(var(--mute))' }}>
+            This is the baseline
+          </span>
+        )}
+        <span className="ml-auto flex gap-1">
+          <button className="btn-ghost btn text-xs" onClick={duplicate} aria-label="Duplicate setup">
+            Duplicate
+          </button>
+          <button
+            className="btn-ghost btn text-xs"
+            onClick={remove}
+            aria-label="Remove setup"
+            style={{ color: 'rgb(var(--danger))' }}
+          >
+            Remove
+          </button>
+        </span>
+      </div>
+      {toast}
+    </article>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  big,
+  color,
+  primary,
+}: {
+  label: string;
+  value: string;
+  big?: boolean;
+  color?: 'accent' | 'danger';
+  primary?: boolean;
+}) {
+  const fg = color === 'accent' ? 'rgb(var(--accent))' : color === 'danger' ? 'rgb(var(--danger))' : 'rgb(var(--ink))';
+  return (
+    <div
+      className="rounded-lg p-2"
+      style={{
+        background: primary ? 'rgb(var(--accent) / 0.08)' : 'rgb(var(--surface-2))',
+      }}
+    >
+      <div className="text-[10px] uppercase tracking-wide" style={{ color: 'rgb(var(--mute))' }}>
+        {label}
+      </div>
+      <div className={`num headline-num ${big ? 'text-base' : 'text-sm'} mt-0.5`} style={{ color: fg }}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
 function ModelSelect({
   kind,
   value,
@@ -355,7 +526,7 @@ function ModelSelect({
   const starredModels = visible.filter((m) => starSet.has(m.id));
   const others = visible.filter((m) => !starSet.has(m.id));
   return (
-    <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select className="select text-xs" value={value} onChange={(e) => onChange(e.target.value)}>
       {starredModels.length > 0 && (
         <optgroup label="★ My models">
           {starredModels.map((m) => (
@@ -376,8 +547,38 @@ function ModelSelect({
   );
 }
 
-function setupName(result: ReturnType<typeof runComparison>, id?: string) {
-  return result.rows.find((r) => r.setup.id === id)?.setup.name ?? '—';
+function setupName(rows: ComparisonRow[], id?: string) {
+  return rows.find((r) => r.setup.id === id)?.setup.name ?? '—';
+}
+
+function pickRecommendation(rows: ComparisonRow[], budget?: number): string | null {
+  if (rows.length < 2) return null;
+  const inBudget = budget ? rows.filter((r) => r.chatbotCost <= budget) : rows;
+  if (inBudget.length === 0) {
+    return 'None of your setups fit the budget cap. Raise the cap or pick a cheaper LLM/embedding combo.';
+  }
+  // Rank by savings, break ties with lower cost
+  const ranked = [...inBudget].sort((a, b) => b.savings - a.savings || a.chatbotCost - b.chatbotCost);
+  const winner = ranked[0];
+  const runnerUp = ranked[1];
+  const cheapest = [...rows].sort((a, b) => a.chatbotCost - b.chatbotCost)[0];
+
+  if (winner.savings < 0) {
+    return `All setups cost more than human agents at this volume. Consider raising volume or picking cheaper models.`;
+  }
+
+  const parts: string[] = [];
+  parts.push(`**${winner.setup.name}** — ${fmtMoney(winner.savings)}/mo savings (${fmtPct(winner.savingsPct)}).`);
+  if (runnerUp && runnerUp.setup.id !== winner.setup.id) {
+    const delta = winner.savings - runnerUp.savings;
+    if (delta < 5) {
+      parts.push(`Close call with **${runnerUp.setup.name}** — only ${fmtMoney(delta)}/mo apart.`);
+    }
+  }
+  if (cheapest.setup.id !== winner.setup.id && cheapest.chatbotCost < winner.chatbotCost * 0.5) {
+    parts.push(`If budget trumps savings, pick **${cheapest.setup.name}** at ${fmtMoney(cheapest.chatbotCost)}/mo.`);
+  }
+  return parts.join(' ');
 }
 
 function SavedComparisons() {

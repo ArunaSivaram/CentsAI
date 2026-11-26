@@ -5,10 +5,12 @@ import { exportWorkbook } from '../export/excel';
 import { currentShareUrl } from '../lib/shareLink';
 import { Pill, useLocalToast } from './primitives';
 import { PreferencesDrawer } from './PreferencesDrawer';
+import { ManageModelsPanel } from './ManageModels';
 
 export function Header() {
   const store = useStore();
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [modelsOpen, setModelsOpen] = useState(false);
   const { show, toast } = useLocalToast();
 
   const copyShare = async () => {
@@ -73,6 +75,23 @@ export function Header() {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          <a
+            className="btn hidden sm:inline-flex"
+            href={`${import.meta.env.BASE_URL}prd.html`}
+            target="_blank"
+            rel="noopener"
+            aria-label="View the PRD"
+          >
+            📘 PRD
+          </a>
+          <button
+            className="btn"
+            onClick={() => setModelsOpen(true)}
+            aria-label="Manage models"
+            title="New model released? Add it here."
+          >
+            🧠 Models
+          </button>
           <button className="btn" onClick={copyShare} aria-label="Copy shareable link">
             🔗 Share
           </button>
@@ -92,6 +111,7 @@ export function Header() {
         </div>
       </div>
       {prefsOpen && <PreferencesDrawer onClose={() => setPrefsOpen(false)} />}
+      {modelsOpen && <ManageModelsPanel onClose={() => setModelsOpen(false)} />}
       {toast}
     </header>
   );

@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CentsAI v2 — PRD</title>
+  <meta name="description" content="Product requirements document for CentsAI v2 — decision support, collaboration, auto-updating prices, and the roadmap to agent systems." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="theme-color" content="#2a9869" />
+  <meta property="og:title" content="CentsAI v2 — PRD" />
+  <meta property="og:description" content="Roadmap for CentsAI: decision support, collaboration, dynamic pricing, agents." />
+  <meta property="og:type" content="article" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f7f8;
+      --surface: #ffffff;
+      --surface-2: #eeeef1;
+      --ink: #161722;
+      --mute: #6c6e7c;
+      --accent: #2a9869;
+      --accent-ink: #144832;
+      --border: #e5e5ea;
+      --warn-bg: #fff7cd;
+      --code-bg: #f2f2f5;
+      --max-w: 820px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #16172a;
+        --surface: #1f2230;
+        --surface-2: #272a39;
+        --ink: #ecedf0;
+        --mute: #9d9faa;
+        --accent: #4cbe8b;
+        --accent-ink: #e8f8f0;
+        --border: #2d3042;
+        --warn-bg: #3b3824;
+        --code-bg: #272a39;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      font-size: 20px;
+    }
+    .topbar h1 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .topbar h1 .sub {
+      font-weight: 400;
+      color: var(--mute);
+      margin-left: 6px;
+    }
+    .topbar .actions { margin-left: auto; display: flex; gap: 8px; }
+    .btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn:hover { filter: brightness(0.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    main {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+    main > h1:first-of-type {
+      margin-top: 0;
+      letter-spacing: -0.02em;
+      font-size: 2.2rem;
+      line-height: 1.15;
+    }
+    h1, h2, h3, h4 {
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      scroll-margin-top: 70px;
+    }
+    h2 {
+      font-size: 1.5rem;
+      margin-top: 2.6rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid var(--border);
+    }
+    h3 {
+      font-size: 1.15rem;
+      margin-top: 2rem;
+      color: var(--accent-ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      h3 { color: var(--accent); }
+    }
+    h4 {
+      font-size: 1rem;
+      margin-top: 1.4rem;
+    }
+    p, li { color: var(--ink); }
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+      font-size: 0.86em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+    pre code { padding: 0; background: transparent; }
+    blockquote {
+      margin: 1.4rem 0;
+      padding: 10px 16px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 10px 10px 0;
+      color: var(--ink);
+    }
+    blockquote p { margin: 0.3rem 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.4rem 0;
+      font-size: 0.92rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--mute);
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+    a:hover { border-bottom-color: var(--accent); }
+    ul, ol { padding-left: 22px; }
+    li { margin: 0.2rem 0; }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 2.4rem 0;
+    }
+    .meta {
+      color: var(--mute);
+      font-size: 0.9rem;
+      margin: 0.5rem 0 2rem;
+    }
+    footer {
+      max-width: var(--max-w);
+      margin: 60px auto 40px;
+      padding: 0 20px;
+      font-size: 0.85rem;
+      color: var(--mute);
+      text-align: center;
+    }
+    @media (max-width: 640px) {
+      main { padding: 24px 16px 60px; }
+      main > h1:first-of-type { font-size: 1.7rem; }
+      h2 { font-size: 1.25rem; }
+      table { font-size: 0.85rem; }
+      th, td { padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="./" class="logo" aria-label="CentsAI home">¢</a>
+    <h1>CentsAI <span class="sub">— unit economics for AI systems</span></h1>
+    <nav class="actions">
+      <a class="btn" href="./">App</a>
+      <a class="btn btn-primary" href="https://github.com/ArunaSivaram/CentsAI" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+<h1>CentsAI v2 — PRD</h1>
+<blockquote>
+<p><strong>Product:</strong> CentsAI — unit economics for AI systems.
+<strong>Scope evolution:</strong> v1 is a RAG chatbot planner. v2 makes it a better RAG planner. v3 generalizes to agents and multi-agent systems.</p>
+</blockquote>
+<p><strong>Author:</strong> Aruna Sivaramakrishnan
+<strong>Date:</strong> 2026-11-26
+<strong>Status:</strong> Draft — pending prioritization
+<strong>Current version in prod:</strong> v1.0.0 (reproduces reference workbook; static site; hand-edited prices)</p>
+<hr>
+<h2>1. Why v2</h2>
+<p>v1 proved the math and shipped a working planner. But stakeholders ask questions v1 can&#39;t answer:</p>
+<blockquote>
+<p>&quot;What if volume doubles?&quot; · &quot;What deflection rate makes this pay back?&quot; · &quot;What&#39;s our best case / worst case?&quot; · &quot;Are these prices still right?&quot; · &quot;Sarah tweaked this — what did she change?&quot;</p>
+</blockquote>
+<p>v2 turns the tool from a <em>calculator that reproduces the class</em> into a <em>decision aid a PM uses on real projects</em>. Three themes drive the work:</p>
+<ol>
+<li><strong>Decision support.</strong> Sensitivity, ranges, and recommendations — not just point estimates.</li>
+<li><strong>Collaboration.</strong> Comments, named versions and diffs between them.</li>
+<li><strong>Data freshness.</strong> Model prices update themselves; adding a new model is a config change, not a code change.</li>
+</ol>
+<hr>
+<h2>2. Target users &amp; jobs-to-be-done</h2>
+<table>
+<thead>
+<tr>
+<th>User</th>
+<th>Primary job</th>
+<th>Secondary job</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>AI PM building the business case</strong></td>
+<td>Convince leadership the project is worth doing — with defensible assumptions.</td>
+<td>Pick the right model / embedding stack.</td>
+</tr>
+<tr>
+<td><strong>AI PM running quarterly reviews</strong></td>
+<td>Explain why savings are/aren&#39;t tracking.</td>
+<td>Decide whether to renegotiate vendor pricing.</td>
+</tr>
+<tr>
+<td><strong>Eng lead sanity-checking</strong></td>
+<td>Verify the PM&#39;s numbers match what they&#39;d estimate from the stack.</td>
+<td>Flag assumptions that don&#39;t match reality.</td>
+</tr>
+<tr>
+<td><strong>Finance partner</strong></td>
+<td>Translate monthly savings into annual plan impact.</td>
+<td>Stress-test downside scenarios.</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Goals, non-goals, success metrics</h2>
+<h3>Goals</h3>
+<ul>
+<li>A PM can answer &quot;what breaks our business case?&quot; <strong>in under 2 minutes</strong> without touching a spreadsheet.</li>
+<li>Two PMs can review the same comparison, leave comments, and track what changed between versions.</li>
+<li>Prices are <strong>never more than 7 days stale</strong> without a visible alert.</li>
+<li>Adding a newly released model takes <strong>no code change</strong> — just a config entry, and eventually an automatic pickup.</li>
+</ul>
+<h3>Non-goals</h3>
+<ul>
+<li>Live LLM calls or quality evals of model outputs.</li>
+<li>Multi-tenant SaaS with accounts, billing, orgs. (If this ever becomes a product, that&#39;s v3.)</li>
+<li>Non-English tokenization accuracy beyond ±15%.</li>
+</ul>
+<h3>Success metrics</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>v1 baseline</th>
+<th>v2 target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Time to answer &quot;at what volume do we break even?&quot;</td>
+<td>~5 min (manual)</td>
+<td>≤30 sec</td>
+</tr>
+<tr>
+<td>Time to produce a leadership one-pager</td>
+<td>~20 min (copy into Keynote)</td>
+<td>≤2 min (built-in export)</td>
+</tr>
+<tr>
+<td>% of PMs who return within 30 days</td>
+<td>unknown</td>
+<td>≥40%</td>
+</tr>
+<tr>
+<td>Pricing freshness (median age across all models)</td>
+<td>4 days at launch, drifts</td>
+<td>≤3 days, enforced</td>
+</tr>
+<tr>
+<td>Export → Excel fidelity failures (per 100 exports)</td>
+<td>rare but unmeasured</td>
+<td>0 in CI</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>4. Scope — what we&#39;re building</h2>
+<p>Grouped by theme, then phased in §7.</p>
+<h3>4.1 Decision support</h3>
+<h4>4.1.1 Sensitivity analysis (the headline feature)</h4>
+<ul>
+<li><strong>Pin</strong> any current calculation as a <em>baseline</em>. The baseline is a named snapshot — its numbers don&#39;t change when inputs change.</li>
+<li>A new <strong>Sensitivity</strong> sub-view on each tab shows a <strong>tornado chart</strong> of the 6–8 inputs that most affect the current headline number. Each bar shows the headline moving as that input swings between a plausible low and high (defaults: ±50% for volume / salary; ±20% for tokens; 0%→100% for cache %; 0%→30% for escalation).</li>
+<li>Clicking any bar expands to a <strong>slider</strong> that lets you drag that input between its low and high and watch savings respond in real time.</li>
+<li>A <strong>&quot;what if…&quot; sentence builder</strong> at the top: &quot;If volume [doubles ▾] and output tokens [-20% ▾], savings become [$X → $Y].&quot;</li>
+</ul>
+<h4>4.1.2 Probability bands (P10 / P50 / P90)</h4>
+<ul>
+<li>On the <strong>Cost Savings</strong> tab, let the user mark 2–3 inputs as <em>uncertain</em> (default suggestions: queries/day, output tokens, deflection %).</li>
+<li>For each uncertain input the user sets <strong>low / expected / high</strong> values (interpreted as P10 / P50 / P90).</li>
+<li>The tool runs 2,000 Monte Carlo trials in the browser and shows:<ul>
+<li>A savings distribution histogram.</li>
+<li>P10, P50, P90 numbers next to the headline savings.</li>
+<li>A &quot;chance savings are below $X&quot; tile where X = the build cost (or a user-defined threshold).</li>
+</ul>
+</li>
+<li>All computation runs client-side in a Web Worker so the UI stays responsive.</li>
+</ul>
+<h4>4.1.3 Deflection as a headline input</h4>
+<ul>
+<li>Promote <strong>deflection rate %</strong> (fraction of queries the bot resolves without a human) from a deep-nested realism input to a headline slider on the Cost Savings tab, with a default of 85%.</li>
+<li>Human-escalation cost is now <code>(1 − deflection) × monthly volume × cost-per-query</code>.</li>
+<li>A <strong>deflection curve</strong> chart shows savings from 50% → 100% deflection, with the user&#39;s current point highlighted.</li>
+</ul>
+<h4>4.1.4 Break-even views</h4>
+<ul>
+<li>Two new tiles on Cost Savings:<ul>
+<li><strong>Volume break-even</strong>: at what daily query volume do savings turn positive (or match human cost)?</li>
+<li><strong>Deflection break-even</strong>: at what deflection rate do monthly savings equal one-time build cost ÷ target-payback-months?</li>
+</ul>
+</li>
+<li>Each tile is one line of math; we already have all the inputs.</li>
+</ul>
+<h4>4.1.5 ROI beyond deflection</h4>
+<ul>
+<li>A new <strong>Revenue impact</strong> card on Cost Savings (collapsible, off by default):<ul>
+<li>Inputs: monthly affected funnel size, baseline conversion %, assumed uplift from chatbot (default 2%), average order/revenue value.</li>
+<li>Output: incremental revenue / month, next to the deflection savings number.</li>
+</ul>
+</li>
+<li>The total &quot;chatbot value&quot; is then deflection savings <strong>+</strong> recovered revenue. We clearly label this as <em>potential</em>, not guaranteed, with a tooltip.</li>
+</ul>
+<h4>4.1.6 Compare tab becomes a decision aid</h4>
+<ul>
+<li>Below the comparison table, a <strong>plain-English recommendation line</strong> picks a winner based on a weighted combination the user can tweak: cost (default 50%), savings (30%), and the user&#39;s rating (20%). Example output:<blockquote>
+<p><em>&quot;Recommended: <strong>Sonnet 5.5 + voyage-4</strong> — within 0.05% of Sol&#39;s chatbot cost but with a Claude ecosystem bet. Pick Opus 5.5 if you need the headroom; pick Haiku 5.5 if the budget cap is $100/mo.&quot;</em></p>
+</blockquote>
+</li>
+<li>Weights are shown as sliders so the user can see how the recommendation changes.</li>
+</ul>
+<h4>4.1.7 Cohort / growth modeling</h4>
+<ul>
+<li>A new <strong>Rollout</strong> section on Cost Savings:<ul>
+<li>Phase entries (default two): &quot;Pilot — 25% volume in M1&quot; and &quot;Full — 100% volume in M3.&quot;</li>
+<li>A 12-month cost curve that respects the ramp.</li>
+<li>Year-1 savings column that accounts for the ramp (today v1 overstates year-1 by ~15-25% for a typical phased rollout).</li>
+</ul>
+</li>
+</ul>
+<h3>4.2 Collaboration — comments &amp; version control</h3>
+<p>This is a significant architectural shift because v1 is a pure static site with no accounts. Three options, in order of effort:</p>
+<ul>
+<li><strong>Option A — Local named snapshots + manual export (lightweight, no backend).</strong> User creates named snapshots stored in <code>localStorage</code>; each snapshot holds all inputs + a changelog line. Side-by-side diff view compares any two. &quot;Export snapshot pack&quot; produces a JSON file others can import. Comments are inline Post-It notes on a snapshot, stored locally.</li>
+<li><strong>Option B — GitHub Gist backend (recommended).</strong> Each saved comparison can be <em>published as a Gist</em>. Comments use GitHub&#39;s built-in Gist comments via OAuth (users sign in with GitHub, which most engineering orgs have). Version history uses Gist revisions. No infra to run.</li>
+<li><strong>Option C — Dedicated backend with Supabase / Cloudflare D1.</strong> Full server-side comments, roles, email notifications. Nice, but $20-50/mo, and auth/moderation become real work.</li>
+</ul>
+<p><strong>Proposal:</strong> Ship Option A in v2.0, migrate to Option B in v2.1 behind a feature flag. Explicit non-goal: option C unless the tool gets external traction.</p>
+<p><strong>v2.0 (Option A) spec:</strong></p>
+<ul>
+<li><strong>Snapshot</strong> = named version of (inference + embedding + savings + comparison + prefs). Stored under <code>rcp.snapshots.v2</code>. Up to 50 per user.</li>
+<li><strong>Snapshot bar</strong> (new, always visible under the sticky summary): shows current snapshot name, a <em>Save new version</em> button, and a <em>View history</em> dropdown.</li>
+<li><strong>History panel</strong>: list of snapshots with timestamps, authors (self-typed on save), and a one-line summary (&quot;volume 150k → 300k&quot;). Click two snapshots to open <strong>Diff view</strong> (side-by-side with changed fields highlighted and deltas shown).</li>
+<li><strong>Comments</strong>: each snapshot has a <code>notes</code> text field. Anyone importing the snapshot sees the notes. A richer threaded model waits for v2.1.</li>
+<li><strong>Export / import</strong>: snapshots serialize to a JSON file ≤ 10 KB each; multi-snapshot packs supported. Imports show the diff vs. current before applying.</li>
+</ul>
+<p><strong>v2.1 (Option B) additions:</strong> sign in with GitHub → publish any snapshot pack as a Gist → inline Gist comments appear in a side panel → version history reads Gist revisions. Feature-flagged so the app still works without sign-in.</p>
+<h3>4.3 Data freshness — dynamic model pricing</h3>
+<p>v1 ships <code>pricing.json</code> baked into the bundle. v2 decouples the data from the code in two steps:</p>
+<h4>4.3.1 v2.0 — Weekly scraper + auto-PR (recommended first step)</h4>
+<ul>
+<li>A GitHub Actions workflow that runs weekly (Mondays 09:00 UTC):<ol>
+<li>Fetches the Anthropic, OpenAI, and Voyage AI pricing pages (and any new ones we add).</li>
+<li>Parses each with a provider-specific adapter.</li>
+<li>Compares against current <code>pricing.json</code> and, if anything changed, opens a PR titled <em>&quot;Price updates (YYYY-MM-DD)&quot;</em> with a diff table in the body.</li>
+<li>The existing CI runs (acceptance tests) must pass before the PR can merge.</li>
+</ol>
+</li>
+<li>Merge is still human; the human is deciding whether a scraped change is real or a page-layout glitch.</li>
+<li><strong>Freshness UI</strong>: the footer shows &quot;Prices as of YYYY-MM-DD.&quot; If &gt;7 days old, the badge turns yellow and links to a freshness status page. If &gt;30 days, it turns red.</li>
+<li><strong>Provider adapters</strong> live in <code>scripts/pricing-sync/&lt;provider&gt;.ts</code>. Each is ~50 lines and uses a resilient structure (CSS selectors + regex fallbacks + sanity checks). Adding a new provider = new adapter file.</li>
+<li><strong>Sanity checks</strong> in the sync (prevent bad scrapes going live):<ul>
+<li>No price can change by more than 50% between syncs (require manual override).</li>
+<li>No required field can be dropped.</li>
+<li>No duplicate model IDs.</li>
+</ul>
+</li>
+</ul>
+<h4>4.3.2 v2.1 — Hosted <code>pricing.json</code> endpoint</h4>
+<ul>
+<li>Prices move from the bundle to a static JSON file served at <code>https://ragcostplanner.&lt;domain&gt;/pricing.json</code>, regenerated by the same scraper on push.</li>
+<li>The app fetches it on load (with a 24h cache) and falls back to the bundled copy if offline.</li>
+<li>Benefit: hotfix prices without redeploying the app.</li>
+<li>This is purely an optimization; the scraper from §4.3.1 is the load-bearing piece.</li>
+</ul>
+<h4>4.3.3 Model &quot;quick add&quot; (always)</h4>
+<ul>
+<li>A new <strong>Add from URL</strong> button in Manage models: paste a provider&#39;s model page URL → the app runs the adapter in-browser → shows a preview → user confirms → model is added to the local custom list with <code>source_url</code> saved for later verification.</li>
+<li>This handles the case where a new model drops and the user wants it before the next scraper run.</li>
+</ul>
+<h3>4.4 Decision quality — plain-English everywhere</h3>
+<ul>
+<li><strong>Assumption review page</strong> (new): a one-click &quot;why these numbers?&quot; view that lists every input in prose, grouped by confidence. Copy-paste-ready as a PRD paragraph.</li>
+<li><strong>One-pager export</strong>: &quot;Download leadership one-pager&quot; generates a 1-page PNG + PDF with the headline numbers, the before/after chart, the deflection curve, and the top 3 assumptions. Uses <code>html2canvas</code> + browser print. Lazy-loaded.</li>
+<li><strong>Learn tab deep links</strong>: each concept card has a &quot;see where this lives&quot; button that scrolls to and highlights the related input, with a lightweight 2-second pulse animation.</li>
+</ul>
+<h3>4.5a System types — the pipeline model (foundation for v3)</h3>
+<p>The engine today assumes <strong>1 LLM call per user query</strong>. Real systems have more shapes.
+v1 adds a <strong>System type</strong> picker to the UI with <code>RAG chatbot</code> active and <code>Agent</code>,
+<code>Multi-agent</code>, <code>Custom pipeline</code> surfaced as <em>Coming soon</em> chips — so anyone
+viewing CentsAI today immediately sees the roadmap.</p>
+<p>The engine refactor that unlocks v3 is small and should land as part of v2 so
+later work is additive, not disruptive:</p>
+<ul>
+<li>Introduce a <strong>Pipeline</strong> abstraction: a list of calls, each with its own prompt
+tokens, output tokens, model, and (optional) tool-execution cost.</li>
+<li>RAG becomes a 1-call pipeline. Every per-model cost calculation already applies.</li>
+<li>A <strong>context accumulation</strong> function describes how each call&#39;s input grows:<ul>
+<li><em>Fixed</em> (today&#39;s RAG — each call has the same prompt).</li>
+<li><em>Linear accumulate</em> (agents — each call carries the growing conversation).</li>
+<li><em>Plateau</em> (agents with compaction — grows until a cap, then stays flat).</li>
+</ul>
+</li>
+<li><strong>Tool-execution costs</strong> are a new category alongside inference + embedding.
+Priced per call ($/call) or per unit (search, compute). Lives in the engine but
+is empty in v2.</li>
+</ul>
+<h4>v3.0 — Agents (scope preview, not committed yet)</h4>
+<ul>
+<li><strong>Agent pipeline template</strong>: default 4 calls per user turn (reason → tool → observe → answer), context accumulation = linear, reasoning tokens = 10× output tokens for reasoning-class models.</li>
+<li><strong>Tool palette</strong>: a list of tools the agent can call, each with a cost. Preloaded with common ones (web search $0.01/call, code execution $0.002/call) and user-editable.</li>
+<li><strong>Session modeling</strong>: turns per session, sessions per user per month. Multiplies everything.</li>
+<li><strong>Headline change</strong>: cost per query becomes <em>cost per turn</em> and <em>cost per session</em>.</li>
+</ul>
+<h4>v3.1 — Multi-agent</h4>
+<ul>
+<li><strong>Agent graph</strong>: an orchestrator + N workers, with fan-out and fan-in.</li>
+<li>Visual DAG editor that compiles to the pipeline model.</li>
+<li>Cross-agent messaging costs (each handoff is a new call with context).</li>
+</ul>
+<h4>v3.2 — Custom pipeline</h4>
+<ul>
+<li>Drag-and-drop pipeline builder.</li>
+<li>Import from LangGraph / CrewAI / Mastra configs where feasible.</li>
+</ul>
+<p>None of these add new costing <em>math</em> — they add new pipeline <em>shapes</em>. That&#39;s why
+the v2 refactor matters more than the v3 features themselves.</p>
+<h3>4.5b Token estimation accuracy</h3>
+<ul>
+<li>Replace the regex estimator with <strong>tiktoken-wasm</strong> (OpenAI) and <strong>Anthropic&#39;s tokenizer</strong> (via <code>@anthropic-ai/tokenizer</code>).</li>
+<li>Model-aware: counts use the selected model&#39;s tokenizer when possible; falls back to the 1.3× rule with a visible chip explaining why.</li>
+<li>Lazy-loaded; the tokenizer WASM is ~1 MB and only loads when the user opens the estimator.</li>
+</ul>
+<hr>
+<h2>5. Evals — how we know the tool works</h2>
+<p>Six separate eval tracks. Each has an owner, a cadence, and a pass bar.</p>
+<h3>5.1 Correctness evals (automated, CI)</h3>
+<ul>
+<li><strong>Scope:</strong> every public engine function (<code>calcInference</code>, <code>calcEmbedding</code>, <code>calcSavings</code>, <code>runComparison</code>, <code>monteCarlo</code>).</li>
+<li><strong>Golden dataset:</strong> v1 has 34 acceptance tests from the reference workbook. Expand to <strong>100+ cases</strong> covering:<ul>
+<li>All existing scenarios.</li>
+<li>Pathological inputs: 0 volume, 0 tokens, 1-model lists, &gt;100 custom models.</li>
+<li>Edge cases: cache 100%, cache 0% with cache-aware models, Haiku long-context tier crossover, Batch API combined with cache.</li>
+<li>Each new scenario as a <code>golden/&lt;name&gt;.json</code> file with inputs + expected outputs.</li>
+</ul>
+</li>
+<li><strong>Cadence:</strong> every CI run, every PR.</li>
+<li><strong>Pass bar:</strong> 100% pass, 0 flakes.</li>
+</ul>
+<h3>5.2 Excel fidelity evals (automated, CI)</h3>
+<ul>
+<li><strong>Scope:</strong> every exported workbook.</li>
+<li><strong>How:</strong> after export, open the xlsx in <strong>headless LibreOffice</strong> (<code>soffice --headless --convert-to xlsx</code>) and read back computed values via <code>exceljs</code>. Compare:<ul>
+<li>Each <code>tblModels</code> row&#39;s <code>Total cost per month</code> against the engine&#39;s number.</li>
+<li><code>Cost Savings!E31</code> (total savings) against the engine&#39;s <code>monthlySavings</code>.</li>
+<li><code>tblCompare</code> rows&#39; chatbot cost, savings, delta vs baseline.</li>
+</ul>
+</li>
+<li><strong>Pass bar:</strong> every cell within $0.01 of the engine.</li>
+<li><strong>Why:</strong> catches formula typos the eyeball tests miss.</li>
+</ul>
+<h3>5.3 Regression evals (automated, CI)</h3>
+<ul>
+<li><strong>Scope:</strong> saved snapshots.</li>
+<li><strong>How:</strong> a frozen set of <strong>20 &quot;canonical&quot; snapshots</strong> (seeded from quick-starts + real user scenarios) is checked into <code>evals/snapshots/</code>. CI runs them through the current engine and compares to stored outputs.</li>
+<li><strong>Pass bar:</strong> every stored number within rounding tolerance.</li>
+<li><strong>When a snapshot&#39;s number changes:</strong> CI fails, PR author must either acknowledge the change (&quot;yes, we intentionally changed how X is computed&quot;) and update the frozen outputs, or fix the regression.</li>
+<li><strong>Why:</strong> this is what makes the tool trustworthy over time.</li>
+</ul>
+<h3>5.4 Pricing freshness evals (automated, scheduled)</h3>
+<ul>
+<li><strong>Scope:</strong> <code>pricing.json</code> vs. live provider pages.</li>
+<li><strong>How:</strong> the weekly scraper itself is the eval. If the diff-check finds a change &gt; 50% (sanity-check fail) or &gt; 7 days since last successful run, it opens a GitHub Issue labeled <code>pricing-alert</code>.</li>
+<li><strong>Pass bar:</strong> ≥95% of weekly runs succeed with a merged PR within 72 hours.</li>
+<li><strong>Secondary check:</strong> a spot-check job fetches 3 random prices daily and compares against the stored values. If they diverge, issue opens.</li>
+</ul>
+<h3>5.5 UX / task-success evals (manual, quarterly)</h3>
+<ul>
+<li><strong>Scope:</strong> real user studies with 5 AI PMs.</li>
+<li><strong>Tasks</strong> (each timed, each scored):<ol>
+<li>Given these inputs, tell me the monthly savings.</li>
+<li>The CFO asks &quot;what if volume doubles&quot; — answer in 2 minutes.</li>
+<li>Compare GPT-6.2 Sol vs. Claude Opus — which one and why?</li>
+<li>Export a one-pager for Monday&#39;s leadership meeting.</li>
+<li>Someone else sent you their saved comparison. Review it and leave a comment.</li>
+</ol>
+</li>
+<li><strong>Measures:</strong> time-to-complete, error rate, task-completion score (1-5), post-task SUS.</li>
+<li><strong>Pass bar:</strong> median SUS ≥ 72, task completion ≥ 90%, no user takes &gt;3× the target time on any task.</li>
+</ul>
+<h3>5.6 Decision-quality evals (manual, one-time per release)</h3>
+<ul>
+<li><strong>Scope:</strong> does the tool lead to the right answer?</li>
+<li><strong>How:</strong> 10 pre-defined scenarios with a &quot;correct&quot; recommendation (vetted by senior AI PMs). Give each to a PM who hasn&#39;t seen the scenario before. Score whether they reach the correct recommendation using the tool.</li>
+<li><strong>Pass bar:</strong> ≥8/10 reach the correct recommendation.</li>
+<li><strong>Why:</strong> correctness evals verify the math; decision-quality evals verify the <em>product</em>.</li>
+</ul>
+<h3>5.7 Performance &amp; accessibility evals (automated, CI)</h3>
+<ul>
+<li><strong>Lighthouse CI</strong> on every PR. Pass bar: Performance ≥90, Accessibility ≥95, Best Practices ≥95.</li>
+<li><strong>Bundle size budget</strong>: main chunk ≤150 KB gzipped, lazy chunks ≤300 KB gzipped (ExcelJS is grandfathered).</li>
+<li><strong>axe-core</strong> run against each tab. Pass bar: zero violations.</li>
+<li><strong>Keyboard nav test</strong>: scripted Playwright test tabs through the whole app, submits forms, opens drawers, downloads export. Zero traps.</li>
+</ul>
+<hr>
+<h2>6. Risks &amp; dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pricing scraper breaks silently when a provider redesigns their page</td>
+<td>High</td>
+<td>High</td>
+<td>Multiple sanity checks; alert if no change detected for &gt;14 days (suggests the selector stopped matching); each adapter has an &quot;if nothing found, fail loudly&quot; branch</td>
+</tr>
+<tr>
+<td>GitHub Gist backend (v2.1) rate-limited or deprecated</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Local snapshots always work; Gist is an enhancement, not a dependency</td>
+</tr>
+<tr>
+<td>Monte Carlo in the browser feels slow on low-end devices</td>
+<td>Medium</td>
+<td>Low</td>
+<td>Web Worker + sample size cap (1000); progressive update with &quot;estimating…&quot;</td>
+</tr>
+<tr>
+<td>Tokenizer WASM breaks CSP</td>
+<td>Medium</td>
+<td>Low</td>
+<td>Host WASM on same origin; avoids loosening CSP</td>
+</tr>
+<tr>
+<td>A new model fits none of our tier shapes (e.g. per-cached-token pricing nuance)</td>
+<td>Medium</td>
+<td>Medium</td>
+<td><code>long_context</code> already generalizes to &quot;tiered pricing&quot;; add <code>cache_tiers</code>, <code>volume_tiers</code> as optional fields; keep the engine data-driven, never model-ID-aware</td>
+</tr>
+<tr>
+<td>Snapshot explosion (users creating hundreds)</td>
+<td>Low</td>
+<td>Low</td>
+<td>Hard cap at 50; oldest-first eviction with warning</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>7. Phasing &amp; rough effort</h2>
+<p>Three releases, each shippable on its own.</p>
+<h3>v2.0 — &quot;Decision aid&quot; (3-4 weeks)</h3>
+<ol>
+<li>Sensitivity analysis + tornado chart (§4.1.1)</li>
+<li>Deflection as headline input + break-even tiles (§4.1.3, §4.1.4)</li>
+<li>Compare tab recommendation (§4.1.6)</li>
+<li>Local snapshots + diff view + inline comments (§4.2 Option A)</li>
+<li>Weekly pricing scraper (§4.3.1)</li>
+<li>Correctness + regression + Excel-fidelity evals (§5.1, §5.2, §5.3)</li>
+<li>Freshness UI (§4.3.1)</li>
+<li><strong>Pipeline-model refactor</strong> (§4.5a) — invisible to users today but unlocks v3.</li>
+</ol>
+<h3>v2.1 — &quot;Risk &amp; reach&quot; (3-4 weeks)</h3>
+<ol>
+<li>Monte Carlo + probability bands (§4.1.2)</li>
+<li>Revenue impact card (§4.1.5)</li>
+<li>Cohort / growth modeling (§4.1.7)</li>
+<li>One-pager PNG/PDF export (§4.4)</li>
+<li>Hosted pricing endpoint (§4.3.2)</li>
+<li>tiktoken-wasm integration (§4.5)</li>
+<li>Pricing freshness eval scheduled runs (§5.4)</li>
+</ol>
+<h3>v2.2 — &quot;Collaboration&quot; (4-5 weeks)</h3>
+<ol>
+<li>GitHub OAuth + Gist publishing (§4.2 Option B)</li>
+<li>Threaded comments via Gist</li>
+<li>Version history read from Gist revisions</li>
+<li>UX eval round + decision-quality eval round (§5.5, §5.6)</li>
+<li>Performance &amp; accessibility CI (§5.7)</li>
+</ol>
+<h3>v3.0 — &quot;Agents&quot; (6-8 weeks)</h3>
+<ol>
+<li>Agent pipeline template (§4.5a v3.0)</li>
+<li>Tool palette with per-call pricing</li>
+<li>Session modeling (turns per session × sessions per month)</li>
+<li>Headline UI shift: cost per <em>turn</em> and per <em>session</em></li>
+<li>Expanded evals for multi-call pipelines</li>
+<li>Agent-specific presets (support agent, coding agent, research agent)</li>
+</ol>
+<h3>v3.1+ — Multi-agent + custom pipelines</h3>
+<ol>
+<li>Orchestrator + workers model with fan-out/fan-in</li>
+<li>Visual DAG editor</li>
+<li>Imports from LangGraph / CrewAI / Mastra</li>
+</ol>
+<hr>
+<h2>8. Open questions for sign-off</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Who decides</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>OK to commit to the three-phase roll-out above, or compress into one release?</td>
+<td>You</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Comments &amp; versioning: Option A (local) → Option B (Gist) path OK? Or go straight to Option B?</td>
+<td>You</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Pricing scraper: PR-based (weekly, human-in-loop) first, then endpoint — OK?</td>
+<td>You</td>
+</tr>
+<tr>
+<td>4</td>
+<td>How many providers do we commit to scraping on day one? (Suggest: Anthropic + OpenAI + Voyage AI)</td>
+<td>You</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Monte Carlo: show P10/P50/P90 numbers, or also a histogram? Histogram is +½ day of work.</td>
+<td>You</td>
+</tr>
+<tr>
+<td>6</td>
+<td>One-pager export: PDF + PNG, or PNG only?</td>
+<td>You</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Is a 50-snapshot cap enough, or do you want unlimited with a &quot;pack&quot; export?</td>
+<td>You</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>9. Appendix — what v1 shipped (for reference)</h2>
+<ul>
+<li>4 tabs + Learn; 5 presets; 150k queries/mo class-example defaults.</li>
+<li>Pure-function engine; 34 acceptance tests passing.</li>
+<li>ExcelJS + JSZip workbook export with <code>tblModels</code>, <code>tblEmbeddingModels</code>, <code>tblCompare</code>, all <code>calculatedColumnFormula</code>-wired.</li>
+<li>Model management (add / edit / delete / hide / star / paste / CSV).</li>
+<li>Local persistence + URL-hash share links; preferences drawer; saved comparisons (20).</li>
+<li>Deployment configs for Vercel, Netlify, GitHub Pages; CI + monthly price-reminder workflow.</li>
+<li>Bundle: main 109 KB (30 KB gz), ExcelJS 270 KB gz lazy, recharts 152 KB gz.</li>
+</ul>
+<p>Everything v2 does is additive — v1 continues to work unchanged for anyone who just wants the class calculator.</p>
+
+  </main>
+
+  <footer>
+    Generated from <code>docs/PRD-v2.md</code> · <a href="https://github.com/ArunaSivaram/CentsAI/blob/main/docs/PRD-v2.md">Edit on GitHub</a>
+  </footer>
+</body>
+</html>

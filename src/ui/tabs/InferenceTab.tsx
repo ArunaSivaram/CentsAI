@@ -11,10 +11,10 @@ import { LlmBadges } from '../ModelBadge';
 
 const COMPONENTS: Array<{ key: ComponentKey; label: string; hint: string }> = [
   { key: 'userQuery', label: 'User query', hint: 'A typical question is ~12 words × 1.3 ≈ 16, rounded up to 20.' },
-  { key: 'systemPrompt', label: 'System prompt', hint: 'Words × 1.3. The class example had ~230, rounded up to 250.' },
+  { key: 'systemPrompt', label: 'System prompt', hint: 'Words × 1.3. A typical production system prompt is ~230 words, rounded up to 250.' },
   { key: 'pdfs', label: 'PDFs (RAG)', hint: 'Top K × chunk size. Chunk size is set by AI/data engineers; 500–600 is typical.' },
   { key: 'faqs', label: 'FAQs (RAG)', hint: 'One FAQ is usually one chunk. Words × 1.3.' },
-  { key: 'tickets', label: 'Tickets (RAG)', hint: 'One ticket is usually one chunk. Words × 1.3.' },
+  { key: 'tickets', label: 'Database Input (RAG)', hint: 'Each row (ticket, transaction, record) is usually one chunk. Words × 1.3.' },
 ];
 
 export function InferenceTab({ result }: { result: InferenceResult }) {
@@ -137,7 +137,7 @@ export function InferenceTab({ result }: { result: InferenceResult }) {
                   )}
                   {c.key === 'tickets' && (
                     <div className="mt-2 grid grid-cols-2 gap-2">
-                      <LabelRow label="Tokens per ticket">
+                      <LabelRow label="Tokens per row">
                         <NumberInput
                           value={store.inference.ticketTokensPerItem}
                           yellow={yellow}
@@ -207,7 +207,7 @@ export function InferenceTab({ result }: { result: InferenceResult }) {
           </div>
         </Card>
 
-        <Card title="Advanced options" subtitle="Off by default, so the class example reproduces exactly."
+        <Card title="Advanced options" subtitle="Off by default for a clean baseline. Turn on when modelling production nuances."
           action={
             <button className="btn-ghost btn text-xs" onClick={() => setShowAdvanced(!showAdvanced)}>
               {showAdvanced ? 'Hide' : 'Show'}
@@ -232,7 +232,7 @@ export function InferenceTab({ result }: { result: InferenceResult }) {
               />
               <LabelRow
                 label="Thinking/reasoning tokens added to output"
-                hint="Excluded by default to match the class example."
+                hint="Excluded by default. Turn on when modelling reasoning-class models."
               >
                 <NumberInput
                   value={store.inference.thinkingOutputTokens}
@@ -252,8 +252,8 @@ export function InferenceTab({ result }: { result: InferenceResult }) {
       <div className="flex flex-col gap-5">
         <Card title="Monthly cost by model" subtitle="Numbers update instantly as you change inputs on the left."
           action={
-            <button className="btn text-xs" onClick={() => setShowManage(true)}>
-              Manage models
+            <button className="btn-primary btn text-xs" onClick={() => setShowManage(true)}>
+              + Add new model
             </button>
           }
         >

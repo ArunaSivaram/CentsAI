@@ -113,7 +113,7 @@ function buildInferenceSheet(ws: any, data: ExportInputs, models: LLMModel[]) {
   setValue(ws, 'B8', 'System prompt'); setValue(ws, 'C8', inf.systemPromptTokens, { yellow: true, fmt: FMT_INT });
   setValue(ws, 'B9', 'PDFs'); setValue(ws, 'C9', `=${inf.pdfChunkSize}*${inf.pdfTopK}`, { yellow: true, fmt: FMT_INT });
   setValue(ws, 'B10', 'FAQs'); setValue(ws, 'C10', `=${inf.faqTokensPerItem}*${inf.faqTopK}`, { yellow: true, fmt: FMT_INT });
-  setValue(ws, 'B11', 'Tickets'); setValue(ws, 'C11', `=${inf.ticketTokensPerItem}*${inf.ticketTopK}`, { yellow: true, fmt: FMT_INT });
+  setValue(ws, 'B11', 'Database Input'); setValue(ws, 'C11', `=${inf.ticketTokensPerItem}*${inf.ticketTopK}`, { yellow: true, fmt: FMT_INT });
   setValue(ws, 'B12', 'Total Input tokens per query', { bold: true });
   setValue(ws, 'C12', '=SUM(C7:C11)', { fmt: FMT_INT, gray: true, bold: true });
   setValue(ws, 'B13', 'Total output tokens per query');
@@ -203,9 +203,9 @@ function buildEmbeddingsSheet(ws: any, data: ExportInputs, embeddings: Embedding
   setValue(ws, 'C3', data.embedding.tokensPerWord, { yellow: true, fmt: '0.00' });
 
   // Three KB tables
-  setValue(ws, 'B6', 'Tickets', { bold: true });
-  setValue(ws, 'B8', 'Number of tickets'); setValue(ws, 'C8', data.embedding.tickets.count, { yellow: true, fmt: FMT_INT });
-  setValue(ws, 'B9', 'Words per ticket'); setValue(ws, 'C9', data.embedding.tickets.wordsPer, { yellow: true, fmt: FMT_INT });
+  setValue(ws, 'B6', 'Database Input', { bold: true });
+  setValue(ws, 'B8', 'Number of rows'); setValue(ws, 'C8', data.embedding.tickets.count, { yellow: true, fmt: FMT_INT });
+  setValue(ws, 'B9', 'Words per row'); setValue(ws, 'C9', data.embedding.tickets.wordsPer, { yellow: true, fmt: FMT_INT });
   setValue(ws, 'B10', 'Total words'); setValue(ws, 'C10', '=C8*C9', { fmt: FMT_INT });
   setValue(ws, 'B11', 'Total Tokens', { bold: true }); setValue(ws, 'C11', '=C10*C3', { fmt: FMT_INT, bold: true });
 
@@ -319,7 +319,7 @@ function buildSavingsSheet(ws: any, data: ExportInputs) {
   // Model dropdown at E21
   const defaultModelName =
     data.llmModels.find((m) => m.id === data.savings.chatbotModelId)?.name ?? '';
-  setValue(ws, 'D21', 'Model used for the RAG chatbot'); setValue(ws, 'E21', defaultModelName || 'GPT-6.2 Sol (class example)', { yellow: true });
+  setValue(ws, 'D21', 'Model used for the RAG chatbot'); setValue(ws, 'E21', defaultModelName || 'GPT-6.2 Sol (reference)', { yellow: true });
   ws.getCell('E21').dataValidation = {
     type: 'list',
     allowBlank: false,

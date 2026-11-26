@@ -128,8 +128,8 @@ const BUILTIN_EMBEDS = pricing.embedding_models as EmbeddingModel[];
 
 const DEFAULT_COMPARISON_SETUPS: ComparisonSetup[] = [
   {
-    id: 'setup-class',
-    name: 'Class example',
+    id: 'setup-reference',
+    name: 'Reference defaults',
     llmModelId: 'gpt-6-2-sol',
     embeddingModelId: 'text-embedding-3-large',
     discountPct: 0,
@@ -171,7 +171,7 @@ export const useStore = create<Store>()(
   persist(
     (set, get) => ({
       version: 1,
-      ...initialState('class'),
+      ...initialState('reference'),
       activeTab: 'inference',
       systemType: 'rag',
       theme: 'light',
@@ -179,7 +179,7 @@ export const useStore = create<Store>()(
       embeddingModels: BUILTIN_EMBEDS.map((m) => ({ ...m })),
       comparison: {
         setups: DEFAULT_COMPARISON_SETUPS,
-        baselineId: 'setup-class',
+        baselineId: 'setup-reference',
         monthlyBudgetCap: undefined,
       },
       prefs: {

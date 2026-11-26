@@ -12,7 +12,7 @@ export const DEFAULT_EMBEDDING_INPUTS: EmbeddingInputs = {
 };
 
 const KB_LABELS: Record<KBKey, string> = {
-  tickets: 'Tickets',
+  tickets: 'Database Input',
   faqs: 'FAQs',
   pdfs: 'PDFs',
 };
@@ -66,7 +66,7 @@ export function calcEmbedding(inputs: EmbeddingInputs, models: EmbeddingModel[])
     });
 
   const steps = [
-    `RAG embedding tokens = Tickets ${fmtInt(blocks[0].totalTokens)} + FAQs ${fmtInt(
+    `RAG embedding tokens = Database Input ${fmtInt(blocks[0].totalTokens)} + FAQs ${fmtInt(
       blocks[1].totalTokens,
     )} + PDFs ${fmtInt(blocks[2].totalTokens)} = ${fmtInt(ragEmbeddingTokens)}`,
     `RAG embedding cost (one-time) = ${fmtInt(ragEmbeddingTokens)} × $${price} / 1,000,000 = ${fmtMoney(

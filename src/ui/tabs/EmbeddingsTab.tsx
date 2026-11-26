@@ -45,7 +45,7 @@ export function EmbeddingsTab({ result }: { result: EmbeddingResult }) {
         <Card title="RAG embedding (one-time)" subtitle="One card per knowledge base. These are embedded once, when the chatbot is set up.">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <KbCard
-              label="Tickets"
+              label="Database Input"
               count={store.embedding.tickets.count}
               wordsPer={store.embedding.tickets.wordsPer}
               onCount={(n) =>
