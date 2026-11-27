@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useIsMobile } from '../../hooks/useMediaQuery';
 import {
   Bar,
   BarChart,
@@ -42,6 +43,7 @@ const QUICK_STARTS: Array<{ id: string; label: string; make: () => ComparisonSet
 export function CompareTab() {
   const store = useStore();
   const { show, toast } = useLocalToast();
+  const isMobile = useIsMobile();
 
   const context = useMemo(
     () => ({
@@ -190,7 +192,7 @@ export function CompareTab() {
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                 <YAxis tickFormatter={(v) => fmtMoney(v, 0)} tick={{ fontSize: 11 }} width={80} />
                 <RTooltip formatter={(v: number) => fmtMoney(v)} />
-                <Legend />
+                {!isMobile && <Legend />}
                 <Bar dataKey="chatbot" name="Chatbot ($/mo)" fill="#2a9869" />
                 <Bar dataKey="savings" name="Savings ($/mo)" fill="#7ba6c0">
                   {chartData.map((_, i) => (
@@ -208,7 +210,7 @@ export function CompareTab() {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tickFormatter={(v) => fmtMoney(v, 0)} tick={{ fontSize: 11 }} width={80} />
                 <RTooltip formatter={(v: number) => fmtMoney(v)} />
-                <Legend />
+                {!isMobile && <Legend />}
                 {result.rows.map((r, i) => (
                   <Line
                     key={r.setup.id}

@@ -3,8 +3,8 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 
-const BASE = 'https://arunasivaram.github.io/CentsAI/';
-const OUT = '/tmp/centsai-live';
+const BASE = process.env.BASE_URL ?? 'https://arunasivaram.github.io/CentsAI/';
+const OUT = process.env.OUT_DIR ?? '/tmp/centsai-live';
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ headless: true });

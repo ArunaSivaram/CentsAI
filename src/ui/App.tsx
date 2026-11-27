@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useIsMobile } from '../hooks/useMediaQuery';
 import pricing from '../config/pricing.json';
 import {
   calcEmbedding,
@@ -108,23 +109,35 @@ function TabRow() {
   const active = useStore((s) => s.activeTab);
   const setTab = useStore((s) => s.setTab);
   return (
-    <div
-      role="tablist"
-      className="flex flex-wrap items-center gap-1 overflow-x-auto rounded-xl p-1"
-      style={{ background: 'rgb(var(--surface-2))' }}
-    >
-      {TABS.map((t) => (
-        <button
-          key={t.id}
-          role="tab"
-          aria-selected={active === t.id}
-          className="tab-button min-h-[44px] whitespace-nowrap"
-          onClick={() => setTab(t.id)}
-        >
-          <span className="text-sm">{t.label}</span>
-          <span className="hidden text-xs opacity-70 sm:inline">· {t.sub}</span>
-        </button>
-      ))}
+    <div className="relative">
+      <div
+        role="tablist"
+        className="scroll-smooth flex items-center gap-1 overflow-x-auto rounded-xl p-1 sm:flex-wrap"
+        style={{
+          background: 'rgb(var(--surface-2))',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+        }}
+      >
+        <style>{`[role="tablist"]::-webkit-scrollbar{display:none}`}</style>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={active === t.id}
+            className="tab-button min-h-[44px] whitespace-nowrap"
+            onClick={() => setTab(t.id)}
+          >
+            <span className="text-sm">{t.label}</span>
+            <span className="hidden text-xs opacity-70 sm:inline">· {t.sub}</span>
+          </button>
+        ))}
+      </div>
+      <div
+        className="pointer-events-none absolute right-0 top-0 h-full w-8 sm:hidden"
+        style={{ background: 'linear-gradient(to left, rgb(var(--surface-1)) 0%, transparent 100%)' }}
+        aria-hidden="true"
+      />
     </div>
   );
 }
@@ -141,11 +154,14 @@ function StickySummary({
   chatbotName: string;
 }) {
   const [stuck, setStuck] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const isMobile = useIsMobile();
   useEffect(() => {
     const onScroll = () => setStuck(window.scrollY > 72);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  const showAll = !isMobile || expanded;
   return (
     <div
       className={`sticky top-0 z-20 border-b transition-shadow ${stuck ? 'shadow-sm' : ''}`}
@@ -155,19 +171,32 @@ function StickySummary({
       }}
     >
       <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-3 px-4 py-2 lg:px-6">
-        <Stat label="Inference (monthly)" value={fmtMoney(savings.inferenceMonthlyCost)} sub={chatbotName} />
-        <Stat
-          label="Embedding"
-          value={fmtMoney(embedding.firstMonthTotal, 2)}
-          sub="first month"
-        />
-        <Stat label="Human cost" value={fmtMoney(savings.humanMonthlyCost)} sub="per month" />
+        {showAll && (
+          <Stat label="Inference (monthly)" value={fmtMoney(savings.inferenceMonthlyCost)} sub={chatbotName} />
+        )}
+        {showAll && (
+          <Stat label="Embedding" value={fmtMoney(embedding.firstMonthTotal, 2)} sub="first month" />
+        )}
+        {showAll && (
+          <Stat label="Human cost" value={fmtMoney(savings.humanMonthlyCost)} sub="per month" />
+        )}
         <Stat
           label="Monthly savings"
           value={fmtMoney(savings.monthlySavings)}
           sub={fmtPct(savings.savingsPct)}
           accent={savings.monthlySavings >= 0 ? 'accent' : 'danger'}
         />
+        {isMobile && (
+          <button
+            type="button"
+            className="btn-ghost btn ml-auto text-xs"
+            onClick={() => setExpanded(!expanded)}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Hide other metrics' : 'Show all metrics'}
+          >
+            {expanded ? 'Less ▴' : 'More ▾'}
+          </button>
+        )}
         <div className="ml-auto hidden sm:flex items-center gap-2">
           <Badge variant="muted">{inference.totalTokensPerQuery.toLocaleString()} tokens/query</Badge>
           <Badge variant="muted">as of {pricing.as_of}</Badge>
