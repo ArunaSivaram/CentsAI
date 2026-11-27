@@ -19,9 +19,9 @@ export type Preset = {
 export const PRESETS: Record<PresetId, Preset> = {
   reference: {
     id: 'reference',
-    label: 'Reference defaults',
+    label: 'ChatGPT + text-embedding-3-large',
     description:
-      'Starting point for a mid-size customer-support RAG chatbot: GPT-6.2 Sol as the chatbot model, text-embedding-3-large for embeddings. Illustrative numbers that round cleanly.',
+      'OpenAI stack: GPT-6.2 Sol as the chatbot model, OpenAI\'s text-embedding-3-large for embeddings. Starting point for a mid-size customer-support RAG chatbot with numbers that round cleanly.',
     inference: { ...DEFAULT_INFERENCE_INPUTS },
     embedding: { ...DEFAULT_EMBEDDING_INPUTS, embeddingModelId: 'text-embedding-3-large' },
     savings: { ...DEFAULT_SAVINGS_INPUTS, chatbotModelId: 'gpt-6-2-sol' },
@@ -32,7 +32,7 @@ export const PRESETS: Record<PresetId, Preset> = {
     id: 'claude-voyage',
     label: 'Claude + Voyage',
     description:
-      'Same token inputs as the reference, using the median-priced Claude model (Opus 5.5) and Voyage AI voyage-4 embeddings.',
+      'Same token inputs as the ChatGPT preset, using the median-priced Claude model (Opus 5.5) and Voyage AI voyage-4 embeddings.',
     inference: { ...DEFAULT_INFERENCE_INPUTS },
     embedding: { ...DEFAULT_EMBEDDING_INPUTS, embeddingModelId: 'voyage-4' },
     savings: { ...DEFAULT_SAVINGS_INPUTS, chatbotModelId: 'claude-opus-5-5' },

@@ -170,11 +170,11 @@ describe('Claude + Voyage preset (Opus 5.5 + voyage-4)', () => {
   });
 });
 
-describe('Compare — "Reference vs Claude" scenarios', () => {
+describe('Compare — "ChatGPT vs Claude" scenarios', () => {
   const setups: ComparisonSetup[] = [
     {
       id: 'setup-reference',
-      name: 'Reference defaults',
+      name: 'ChatGPT + text-embedding-3-large',
       llmModelId: 'gpt-6-2-sol',
       embeddingModelId: 'text-embedding-3-large',
       discountPct: 0,
@@ -219,7 +219,7 @@ describe('Compare — "Reference vs Claude" scenarios', () => {
   });
   const rowOf = (id: string) => result.rows.find((r) => r.setup.id === id)!;
 
-  it('Reference defaults (Sol + text-embedding-3-large): chatbot $1,198.11, savings $2,968.56, difference $0', () => {
+  it('ChatGPT + text-embedding-3-large: chatbot $1,198.11, savings $2,968.56, difference $0', () => {
     const r = rowOf('setup-reference');
     expect(round2(r.chatbotCost)).toBe(1198.11);
     expect(round2(r.savings)).toBe(2968.56);

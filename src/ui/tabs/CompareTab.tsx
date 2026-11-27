@@ -19,9 +19,9 @@ import { Badge, Card, useLocalToast } from '../primitives';
 const QUICK_STARTS: Array<{ id: string; label: string; make: () => ComparisonSetup[] }> = [
   {
     id: 'reference-vs-claude',
-    label: 'Reference vs Claude',
+    label: 'ChatGPT vs Claude',
     make: () => [
-      { id: 'q1-ref', name: 'Reference defaults', llmModelId: 'gpt-6-2-sol', embeddingModelId: 'text-embedding-3-large', discountPct: 0 },
+      { id: 'q1-ref', name: 'ChatGPT + text-embedding-3-large', llmModelId: 'gpt-6-2-sol', embeddingModelId: 'text-embedding-3-large', discountPct: 0 },
       { id: 'q1-sonnet', name: 'Sonnet 5.5', llmModelId: 'claude-sonnet-5-5', embeddingModelId: 'voyage-4', discountPct: 0 },
       { id: 'q1-opus', name: 'Opus 5.5', llmModelId: 'claude-opus-5-5', embeddingModelId: 'voyage-4', discountPct: 0 },
       { id: 'q1-haiku', name: 'Haiku 5.5', llmModelId: 'claude-haiku-5-5', embeddingModelId: 'voyage-4-lite', discountPct: 0 },

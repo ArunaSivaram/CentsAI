@@ -116,7 +116,7 @@ src/
     embedding.ts     one-time RAG embedding + monthly user-query embedding
     savings.ts       human vs chatbot, incl. escalation + other costs + payback
     compare.ts       side-by-side setups with per-setup overrides
-    presets.ts       Reference defaults, Claude + Voyage, Blank
+    presets.ts       ChatGPT + text-embedding-3-large, Claude + Voyage, Blank
     acceptance.test.ts     every row of Section 9 of the spec
   config/pricing.json      LLM + embedding models (edit here to update prices)
   export/excel.ts          ExcelJS workbook mirroring the reference workbook

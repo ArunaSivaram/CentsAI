@@ -87,7 +87,7 @@ async function buildTestWorkbook(): Promise<ArrayBuffer> {
       { name: 'Difference vs baseline ($/month)' },
     ],
     rows: [
-      ['Reference defaults', 'GPT-6.2 Sol (reference)', 'text-embedding-3-large', 0, null, null, null, null, null, null, null, null],
+      ['ChatGPT + text-embedding-3-large', 'GPT-6.2 Sol (reference)', 'text-embedding-3-large', 0, null, null, null, null, null, null, null, null],
     ],
   });
 
