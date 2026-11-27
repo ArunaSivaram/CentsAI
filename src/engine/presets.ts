@@ -19,20 +19,20 @@ export type Preset = {
 export const PRESETS: Record<PresetId, Preset> = {
   reference: {
     id: 'reference',
-    label: 'ChatGPT + text-embedding-3-large',
+    label: 'GPT-4o mini + text-embedding-3-large',
     description:
-      'OpenAI stack: GPT-6.2 Sol as the chatbot model, OpenAI\'s text-embedding-3-large for embeddings. Starting point for a mid-size customer-support RAG chatbot with numbers that round cleanly.',
+      'A common production stack for RAG customer-support chatbots: GPT-4o mini as the LLM, OpenAI\'s text-embedding-3-large for embeddings.',
     inference: { ...DEFAULT_INFERENCE_INPUTS },
     embedding: { ...DEFAULT_EMBEDDING_INPUTS, embeddingModelId: 'text-embedding-3-large' },
-    savings: { ...DEFAULT_SAVINGS_INPUTS, chatbotModelId: 'gpt-6-2-sol' },
-    defaultChatbotModelId: 'gpt-6-2-sol',
+    savings: { ...DEFAULT_SAVINGS_INPUTS, chatbotModelId: 'gpt-4o-mini' },
+    defaultChatbotModelId: 'gpt-4o-mini',
     defaultEmbeddingModelId: 'text-embedding-3-large',
   },
   'claude-voyage': {
     id: 'claude-voyage',
     label: 'Claude + Voyage',
     description:
-      'Same token inputs as the ChatGPT preset, using the median-priced Claude model (Opus 5.5) and Voyage AI voyage-4 embeddings.',
+      'Same token inputs as the GPT preset, using Claude Opus 5.5 as the LLM and Voyage AI voyage-4 for embeddings.',
     inference: { ...DEFAULT_INFERENCE_INPUTS },
     embedding: { ...DEFAULT_EMBEDDING_INPUTS, embeddingModelId: 'voyage-4' },
     savings: { ...DEFAULT_SAVINGS_INPUTS, chatbotModelId: 'claude-opus-5-5' },
@@ -65,7 +65,7 @@ export const PRESETS: Record<PresetId, Preset> = {
       queriesPerMonth: 0,
     },
     savings: { ...DEFAULT_SAVINGS_INPUTS, queriesPerDay: 0, salaryPerAgent: 0, adminCostPerAgent: 0 },
-    defaultChatbotModelId: 'gpt-6-2-sol',
+    defaultChatbotModelId: 'gpt-4o-mini',
     defaultEmbeddingModelId: 'text-embedding-3-large',
   },
 };

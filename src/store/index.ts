@@ -129,8 +129,8 @@ const BUILTIN_EMBEDS = pricing.embedding_models as EmbeddingModel[];
 const DEFAULT_COMPARISON_SETUPS: ComparisonSetup[] = [
   {
     id: 'setup-reference',
-    name: 'ChatGPT + text-embedding-3-large',
-    llmModelId: 'gpt-6-2-sol',
+    name: 'GPT-4o mini + text-embedding-3-large',
+    llmModelId: 'gpt-4o-mini',
     embeddingModelId: 'text-embedding-3-large',
     discountPct: 0,
   },

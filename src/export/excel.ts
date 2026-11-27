@@ -319,7 +319,7 @@ function buildSavingsSheet(ws: any, data: ExportInputs) {
   // Model dropdown at E21
   const defaultModelName =
     data.llmModels.find((m) => m.id === data.savings.chatbotModelId)?.name ?? '';
-  setValue(ws, 'D21', 'Model used for the RAG chatbot'); setValue(ws, 'E21', defaultModelName || 'GPT-6.2 Sol (reference)', { yellow: true });
+  setValue(ws, 'D21', 'Model used for the RAG chatbot'); setValue(ws, 'E21', defaultModelName || 'GPT-4o mini', { yellow: true });
   ws.getCell('E21').dataValidation = {
     type: 'list',
     allowBlank: false,

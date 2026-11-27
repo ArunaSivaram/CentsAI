@@ -272,7 +272,6 @@ function LlmModelsTable() {
                 <div className="font-medium">{m.name}</div>
                 <div className="flex items-center gap-1 text-xs" style={{ color: 'rgb(var(--mute))' }}>
                   <span>{m.provider}</span>
-                  {m.reference && <Badge variant="muted">reference</Badge>}
                   {m.custom && <Badge variant="accent">custom</Badge>}
                 </div>
               </td>

@@ -18,6 +18,6 @@ chatbots today, agents next.
   spreadsheet, import / export JSON and CSV.
 - Comparison setups and preferences stored in localStorage; shareable links
   via URL hash.
-- Presets: ChatGPT + text-embedding-3-large, Claude + Voyage, Blank.
+- Presets: GPT-4o mini + text-embedding-3-large, Claude + Voyage, Blank.
 - Vercel + Netlify + GitHub Pages deployment configs, CI workflow, monthly
   price-reminder workflow.

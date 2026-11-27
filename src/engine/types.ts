@@ -14,7 +14,7 @@ export type LLMModel = {
   cache_hit?: number;
   new_tokenizer?: boolean;
   long_context?: LongContext;
-  reference?: boolean;
+  note?: string;
   custom?: boolean;
   hidden?: boolean;
 };

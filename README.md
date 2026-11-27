@@ -24,8 +24,8 @@ multi-agent systems in v2.x.
 
 - Volume: 5,000 queries/day × 30 days = **150,000 queries/month**.
 - Tokens: user query 20, system prompt 250, PDFs 600×3 = 1,800, FAQs 60×3 = 180, tickets 80×3 = 240 → **2,490 input + 300 output = 2,790 total**.
-- Chatbot default is the **median-priced model**.
-- Embedding default is `text-embedding-3-large` ($0.13 / 1M) to match the reference workbook.
+- Chatbot default is **GPT-4o mini** ($0.15 input / $0.60 output per 1M), a widely-used production RAG model.
+- Embedding default is `text-embedding-3-large` ($0.13 / 1M).
 - Human agents: 600 queries/day, $400 salary + $100 admin = **$500/agent/month**.
 - Advanced options (caching, Batch, thinking tokens, Claude 4.7+ tokenizer) **off by default** for a clean baseline.
 
@@ -116,7 +116,7 @@ src/
     embedding.ts     one-time RAG embedding + monthly user-query embedding
     savings.ts       human vs chatbot, incl. escalation + other costs + payback
     compare.ts       side-by-side setups with per-setup overrides
-    presets.ts       ChatGPT + text-embedding-3-large, Claude + Voyage, Blank
+    presets.ts       GPT-4o mini + text-embedding-3-large, Claude + Voyage, Blank
     acceptance.test.ts     every row of Section 9 of the spec
   config/pricing.json      LLM + embedding models (edit here to update prices)
   export/excel.ts          ExcelJS workbook mirroring the reference workbook

@@ -1,13 +1,60 @@
 {
-  "as_of": "2026-11-22",
-  "notes": "Prices are USD per 1M tokens. Claude prices are Anthropic's API list prices and Voyage prices are Voyage AI list prices, both as of 22 Nov 2026. Embedding prices were verified on 23 Nov 2026. List prices change; taxes, volume discounts and negotiated rates are not included. Token counts are estimates.",
+  "as_of": "2026-01-15",
+  "notes": "Prices are USD per 1M tokens. Claude prices are Anthropic's API list prices and Voyage prices are Voyage AI list prices (last verified Nov 2026). OpenAI prices are last-verified list prices from the Anthropic/OpenAI docs; verify against the live pricing pages before presenting to stakeholders. List prices change; taxes, volume discounts and negotiated rates are not included. Token counts are estimates.",
   "sources": [
     "https://docs.anthropic.com/en/docs/about-claude/pricing",
     "https://docs.voyageai.com/docs/pricing",
-    "https://openai.com/api/pricing/",
-    "GPT-6.x figures are illustrative reference values, chosen so numbers round cleanly"
+    "https://openai.com/api/pricing/"
   ],
   "llm_models": [
+    {
+      "id": "gpt-5",
+      "name": "GPT-5",
+      "provider": "OpenAI",
+      "input": 1.25,
+      "output": 10,
+      "note": "Frontier general-purpose model"
+    },
+    {
+      "id": "gpt-5-mini",
+      "name": "GPT-5 mini",
+      "provider": "OpenAI",
+      "input": 0.25,
+      "output": 2,
+      "note": "Mid-tier general-purpose"
+    },
+    {
+      "id": "gpt-5-nano",
+      "name": "GPT-5 nano",
+      "provider": "OpenAI",
+      "input": 0.05,
+      "output": 0.4,
+      "note": "Smallest / cheapest"
+    },
+    {
+      "id": "gpt-4o",
+      "name": "GPT-4o",
+      "provider": "OpenAI",
+      "input": 2.5,
+      "output": 10,
+      "note": "Previous generation"
+    },
+    {
+      "id": "gpt-4o-mini",
+      "name": "GPT-4o mini",
+      "provider": "OpenAI",
+      "input": 0.15,
+      "output": 0.6,
+      "note": "Widely used in production RAG chatbots"
+    },
+    {
+      "id": "o1",
+      "name": "o1",
+      "provider": "OpenAI",
+      "input": 15,
+      "output": 60,
+      "note": "Reasoning model — expect ~10× output tokens vs chat"
+    },
     {
       "id": "claude-fable-5-2",
       "name": "Claude Fable 5.2",
@@ -58,38 +105,6 @@
       "output": 50,
       "cache_hit": 0.25,
       "new_tokenizer": true
-    },
-    {
-      "id": "gpt-6-2-astra",
-      "name": "GPT-6.2 Astra (reference)",
-      "provider": "OpenAI",
-      "input": 8,
-      "output": 40,
-      "reference": true
-    },
-    {
-      "id": "gpt-6-2-sol",
-      "name": "GPT-6.2 Sol (reference)",
-      "provider": "OpenAI",
-      "input": 2,
-      "output": 10,
-      "reference": true
-    },
-    {
-      "id": "gpt-6-1-terra",
-      "name": "GPT-6.1 Terra (reference)",
-      "provider": "OpenAI",
-      "input": 1,
-      "output": 5,
-      "reference": true
-    },
-    {
-      "id": "gpt-6-luna",
-      "name": "GPT-6 Luna (reference)",
-      "provider": "OpenAI",
-      "input": 0.1,
-      "output": 0.5,
-      "reference": true
     }
   ],
   "embedding_models": [
@@ -183,7 +198,7 @@
       "name": "text-embedding-3-large",
       "provider": "OpenAI",
       "price": 0.13,
-      "note": "Reference default"
+      "note": "Highest quality OpenAI embedding"
     },
     {
       "id": "text-embedding-3-large-batch",
