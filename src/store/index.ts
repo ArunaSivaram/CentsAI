@@ -375,10 +375,101 @@ export const useStore = create<Store>()(
     {
       name: 'centsai.state.v1',
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: 2,
+      // v1 → v2 migration: force a refresh of built-in models for everyone.
+      migrate: (state: any, _fromVersion) => {
+        if (!state) return state;
+        return refreshBuiltInModels(state);
+      },
+      // Fires on every page load after persist restores state. Keeps the
+      // built-in model slice in sync with pricing.json even without a
+      // version bump, so adding/removing a model in the config never leaves
+      // old visitors stuck on stale data.
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const refreshed = refreshBuiltInModels(state);
+        if (refreshed !== state) {
+          useStore.setState(refreshed);
+        }
+      },
     },
   ),
 );
+
+// Rebuild the built-in LLM/embedding model slice from pricing.json while
+// preserving the user's custom models. Then repair any references in
+// comparison setups, savings, and prefs that point at models that no longer
+// exist. Returns a new state if anything changed, otherwise the same ref.
+function refreshBuiltInModels<T extends Partial<Store>>(state: T): T {
+  const custom = (state.llmModels ?? []).filter((m) => (m as LLMModel).custom);
+  const customEmbed = (state.embeddingModels ?? []).filter((m) => (m as EmbeddingModel).custom);
+  const nextLlms = [...BUILTIN_LLMS.map((m) => ({ ...m })), ...custom];
+  const nextEmbeds = [...BUILTIN_EMBEDS.map((m) => ({ ...m })), ...customEmbed];
+  const llmIds = new Set(nextLlms.map((m) => m.id));
+  const embedIds = new Set(nextEmbeds.map((m) => m.id));
+
+  let comparison = state.comparison as Store['comparison'] | undefined;
+  if (comparison) {
+    const stale = comparison.setups.some(
+      (s) => !llmIds.has(s.llmModelId) || !embedIds.has(s.embeddingModelId),
+    );
+    if (stale) {
+      comparison = {
+        ...comparison,
+        setups: DEFAULT_COMPARISON_SETUPS,
+        baselineId: 'setup-reference',
+      };
+    }
+  }
+
+  let savings = state.savings as Store['savings'] | undefined;
+  if (savings && savings.chatbotModelId && !llmIds.has(savings.chatbotModelId)) {
+    savings = { ...savings, chatbotModelId: 'gpt-4o-mini' };
+  }
+
+  let embedding = state.embedding as Store['embedding'] | undefined;
+  if (embedding && embedding.embeddingModelId && !embedIds.has(embedding.embeddingModelId)) {
+    embedding = { ...embedding, embeddingModelId: 'text-embedding-3-large' };
+  }
+
+  let prefs = state.prefs as Store['prefs'] | undefined;
+  if (prefs) {
+    const newStarredLlm = prefs.starredLlmIds.filter((id) => llmIds.has(id));
+    const newStarredEmbed = prefs.starredEmbeddingIds.filter((id) => embedIds.has(id));
+    const defaultChatbot =
+      prefs.defaultChatbotModelId !== 'median' && !llmIds.has(prefs.defaultChatbotModelId)
+        ? 'median'
+        : prefs.defaultChatbotModelId;
+    const defaultEmbed =
+      prefs.defaultEmbeddingModelId !== 'first' && !embedIds.has(prefs.defaultEmbeddingModelId)
+        ? 'first'
+        : prefs.defaultEmbeddingModelId;
+    if (
+      newStarredLlm.length !== prefs.starredLlmIds.length ||
+      newStarredEmbed.length !== prefs.starredEmbeddingIds.length ||
+      defaultChatbot !== prefs.defaultChatbotModelId ||
+      defaultEmbed !== prefs.defaultEmbeddingModelId
+    ) {
+      prefs = {
+        ...prefs,
+        starredLlmIds: newStarredLlm,
+        starredEmbeddingIds: newStarredEmbed,
+        defaultChatbotModelId: defaultChatbot,
+        defaultEmbeddingModelId: defaultEmbed,
+      };
+    }
+  }
+
+  return {
+    ...state,
+    llmModels: nextLlms,
+    embeddingModels: nextEmbeds,
+    ...(comparison !== state.comparison ? { comparison } : {}),
+    ...(savings !== state.savings ? { savings } : {}),
+    ...(embedding !== state.embedding ? { embedding } : {}),
+    ...(prefs !== state.prefs ? { prefs } : {}),
+  } as T;
+}
 
 export function selectVisibleLlmModels(s: Store): LLMModel[] {
   return s.llmModels.filter((m) => !m.hidden);
